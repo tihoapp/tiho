@@ -635,7 +635,7 @@ function AnswerBody({ c }) {
                 },
                 L('добавить в вопросы', 'add to questions'),
               )
-            : B('v7-btn v7-pri', () => go('coin'), L('совпадения', 'coincidences'))
+            : B('v7-btn v7-pri', () => go('coin'), L('совпадения', 'patterns'))
         }
         ${c.medical ? B('v7-btn v7-sec', close, L('не нужно', 'no thanks')) : B('v7-btn v7-sec', () => go('doc'), L('к врачу', 'for the doctor'))}
       </div>
@@ -672,7 +672,7 @@ function YesterdayCard() {
   return html`<section class="v7-card v7-answer" aria-labelledby="v7-y">
     <h2 id="v7-y" class="v7-h2">${L('вчера отметки не было', 'no check-in yesterday')}</h2>
     <p class="v7-body">
-      ${L('Можно отметить сейчас или пропустить. Пропуск не страшен: этот день просто не попадет в совпадения', 'You can check in now or skip it. Skipping is fine: that day just won’t count in coincidences')}
+      ${L('Можно отметить сейчас или пропустить. Пропуск не страшен: этот день просто не попадет в совпадения', 'You can check in now or skip it. Skipping is fine: that day just won’t count in patterns')}
     </p>
     <div class="v7-pair">
       ${B('v7-btn v7-sec', () => startFlow(yk), L('отметить вчера', 'check in for yesterday'))}
@@ -1203,7 +1203,7 @@ function Coincidences() {
     body = html`<section class="v7-card">
       <h2 class="v7-h2">${L('нет своих симптомов', 'no symptoms chosen')}</h2>
       <p class="v7-body">
-        ${L('Совпадения считаются по симптомам, которые вы отмечаете каждый день', 'Coincidences use the symptoms you mark every day')}
+        ${L('Совпадения считаются по симптомам, которые вы отмечаете каждый день', 'Patterns use the symptoms you mark every day')}
       </p>
       ${B('v7-btn v7-pri', () => open('set-sym'), L('выбрать симптомы', 'choose symptoms'))}
     </section>`;
@@ -1221,7 +1221,7 @@ function Coincidences() {
     </section>`;
   else if (!c.found.length && !c.calm.length && !c.flat.length)
     body = html`<section class="v7-card">
-      <h2 class="v7-h2">${L('совпадений не видно', 'no coincidences seen')}</h2>
+      <h2 class="v7-h2">${L('совпадений не видно', 'no patterns seen')}</h2>
       <p class="v7-body">
         ${L('За этот период ваши симптомы не появлялись чаще рядом с жарой, циклом или едой', 'In this period your symptoms didn’t show up more often with heat, the cycle or food')}
       </p>
@@ -1265,13 +1265,13 @@ function Coincidences() {
             part=${1}
           />
           <p class="v7-note">
-            ${L('Был каждый день, поэтому сравнить не с чем. Покажу совпадения, когда появятся дни без него', 'It was there every day, so there’s nothing to compare. I’ll show coincidences when there are days without it')}
+            ${L('Был каждый день, поэтому сравнить не с чем. Покажу совпадения, когда появятся дни без него', 'It was there every day, so there’s nothing to compare. I’ll show patterns when there are days without it')}
           </p>
         </section>`,
     )}`;
   return html`<${Head}
-      title=${L('совпадения', 'coincidences')}
-      sub=${L('Из ваших отметок. Совпадения, не причины', 'From your check-ins. Coincidences, not causes')}
+      title=${L('совпадения', 'patterns')}
+      sub=${L('Из ваших отметок. Совпадения, не причины', 'From your check-ins. What happens together, not causes')}
       right=${html`<${MenuButton} />`}
     />
     <div class="v7-stack">
@@ -1442,7 +1442,7 @@ function Settings() {
     );
   return html`<${Head}
       title=${L('настройки', 'settings')}
-      backTo=${U.tab === 'today' ? L('сегодня', 'today') : U.tab === 'coin' ? L('совпадения', 'coincidences') : L('к врачу', 'for the doctor')}
+      backTo=${U.tab === 'today' ? L('сегодня', 'today') : U.tab === 'coin' ? L('совпадения', 'patterns') : L('к врачу', 'for the doctor')}
     />
     <div class="v7-stack">
       <section class="v7-card v7-tight" aria-label=${L('Отметка', 'Check-in')}>
@@ -1912,7 +1912,7 @@ function Onboarding() {
 function Tabs() {
   const items = [
     ['today', L('сегодня', 'today'), 'M4.5 10.5L12 4.5l7.5 6v9h-15z'],
-    ['coin', L('совпадения', 'coincidences'), 'M4 19V11M10 19V5M16 19v-6M22 19H2'],
+    ['coin', L('совпадения', 'patterns'), 'M4 19V11M10 19V5M16 19v-6M22 19H2'],
     [
       'doc',
       L('к врачу', 'for the doctor'),

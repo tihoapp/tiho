@@ -1,7 +1,7 @@
 /* v7: the hybrid check-in. Built on the app tokens from app.css.
-   Rules: one main action per screen, every target 48px or more (check-in options 60px,
-   tap-only pad 64px), selected state shown by fill AND a check mark, never by colour alone,
-   body text 17px minimum, nothing thinner than Regular. */
+   Rules: one main action per screen, every target 56px or more (check-in options 64px),
+   selected state shown by fill AND a check mark, never by colour alone,
+   body text 19px minimum, nothing thinner than Regular. */
 
 .v7 {
   /* radius system: pill = commands, 18 = anything you choose and inner blocks,
@@ -11,14 +11,14 @@
   --v7-r-pill: 999px;
   --v7-r-thumb: 14px;
   --v7-gap: 12px;
-  --v7-opt: 60px;
+  --v7-opt: 64px;
   --v7-ok-bg: #e3f3ea;
   --v7-ok-ink: #145c36;
   --v7-warn-bg: #ece8fb;
   --v7-warn-ink: #3b2f80;
   --v7-danger: #a3261b;
   --v7-ctl-line: #77777f;
-  font-size: 17px;
+  font-size: 20px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .v7 {
@@ -39,8 +39,8 @@
   --v7-ctl-line: #8b8b95;
 }
 .v7.v7-bigtext {
-  font-size: 21px;
-  --v7-opt: 68px;
+  font-size: 23px;
+  --v7-opt: 72px;
 }
 
 .v7 :focus-visible {
@@ -100,7 +100,9 @@
 }
 .v7-h1 {
   margin: 0;
-  font-size: 2em;
+  min-width: 0;
+  font-size: clamp(1.4em, 7.6vw, 2em);
+  overflow-wrap: anywhere;
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -201,7 +203,7 @@
 }
 .v7-btn.v7-fit {
   width: auto;
-  min-height: 48px;
+  min-height: 56px;
   padding: 10px 18px;
 }
 .v7-pri {
@@ -232,7 +234,7 @@
   color: #1d1d22;
 }
 .v7-small {
-  min-height: 48px;
+  min-height: 56px;
   min-width: 48px;
   padding: 10px 16px;
   border-radius: var(--v7-r-pill);
@@ -252,7 +254,7 @@
   color: #fff;
 }
 .v7-link {
-  min-height: 48px;
+  min-height: 56px;
   padding: 10px 4px;
   background: none;
   color: var(--ink);
@@ -280,7 +282,7 @@
 
 /* ---- header controls ---- */
 .v7-back {
-  min-height: 48px;
+  min-height: 56px;
   padding: 8px 14px 8px 8px;
   margin: 0 0 4px -8px;
   border-radius: var(--v7-r-pill);
@@ -295,7 +297,7 @@
   line-height: 0.8;
 }
 .v7-menu {
-  min-height: 48px;
+  min-height: 56px;
   padding: 8px 16px 8px 12px;
   border-radius: var(--v7-r-pill);
   background: var(--surface);
@@ -361,7 +363,7 @@
   box-shadow: none;
   text-decoration: underline;
   text-underline-offset: 4px;
-  min-height: 48px;
+  min-height: 56px;
 }
 .v7-flowfoot {
   display: flex;
@@ -548,7 +550,7 @@
 }
 .v7-segb {
   white-space: nowrap;
-  min-height: 48px;
+  min-height: 56px;
   padding: 10px 16px;
   border-radius: var(--v7-r-ctl);
   background: var(--surface);
@@ -573,7 +575,7 @@
   gap: 10px;
 }
 .v7-chip {
-  min-height: 52px;
+  min-height: 56px;
   padding: 12px 18px;
   border-radius: var(--v7-r-ctl);
   background: var(--surface);
@@ -605,7 +607,7 @@
 .v7-input {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 48px;
+  min-height: 56px;
   border: 0;
   background: transparent;
   font: inherit;
@@ -793,7 +795,7 @@
   justify-content: center;
   gap: 2px;
   color: var(--ink2);
-  font-size: 0.82em;
+  font-size: 0.86em;
   font-weight: 600;
 }
 .v7-tab.on {
