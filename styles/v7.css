@@ -345,6 +345,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+.v7:not(.v7-bigtext) .v7-opts-2 .v7-opt {
+  padding: 12px 6px;
+  white-space: nowrap;
+}
 .v7-opt {
   min-height: var(--v7-opt);
   padding: 12px 18px;

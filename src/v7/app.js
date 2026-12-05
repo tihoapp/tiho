@@ -1275,7 +1275,7 @@ function Coincidences() {
     )}`;
   return html`<${Head}
       title=${L('совпадения', 'patterns')}
-      sub=${L('Из ваших отметок. Совпадения, не причины', 'From your check-ins. What happens together, not causes')}
+      sub=${L('Из ваших отметок. Совпадения, не причины', 'From your check-ins. Not causes')}
       right=${html`<${MenuButton} />`}
     />
     <div class="v7-stack">
