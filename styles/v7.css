@@ -845,8 +845,13 @@
 
 /* ---- toast ---- */
 .v7-toast {
-  flex: 0 0 auto;
-  margin: 8px var(--gr) 4px var(--gl);
+  /* a notification over everything, in the middle of the screen: it never moves the page */
+  position: absolute;
+  left: var(--gl);
+  right: var(--gr);
+  top: 50%;
+  z-index: 40;
+  translate: 0 -50%;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -855,7 +860,20 @@
   background: var(--action);
   color: var(--on-action);
   box-shadow: 0 12px 32px var(--shadow);
-  animation: v7in 0.22s ease-out;
+  animation: v7pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    opacity 0.25s ease,
+    scale 0.25s ease;
+}
+.v7-toast.out {
+  opacity: 0;
+  scale: 0.96;
+}
+@keyframes v7pop {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
 }
 .v7-toast-t {
   margin: 0;

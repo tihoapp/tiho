@@ -81,8 +81,20 @@ function toast(t) {
   rr();
 }
 function hideToast() {
-  U.toast = null;
+  const t = U.toast;
+  if (!t || t.out) return;
+  t.out = true;
   rr();
+  // let the notification fade out before it is removed
+  setTimeout(
+    () => {
+      if (U.toast === t) {
+        U.toast = null;
+        rr();
+      }
+    },
+    matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260,
+  );
 }
 function holdToast() {
   clearTimeout(TT);
@@ -715,7 +727,7 @@ function AnswerBody({ c }) {
         )}
       </div>
       <${Ai}
-        text=${L('Это догадка ИИ, он может ошибаться. Уберите лишнее касанием. В прототипе догадка имитируется', 'An AI guess, it can be wrong. Tap to remove what is not there. In this prototype the guess is simulated')}
+        text=${L('Это догадка ИИ, он может ошибаться. Уберите лишнее касанием', 'An AI guess, it can be wrong. Tap to remove what is not there')}
       />
       <p class="v7-lbl" id="v7-ml">${L('какой это прием пищи?', 'which meal is it?')}</p>
       <div class="v7-opts v7-opts-2" role="group" aria-labelledby="v7-ml">
@@ -2152,9 +2164,18 @@ function Tabs() {
 }
 function Toast() {
   const t = U.toast;
+  useEffect(() => {
+    if (!t) return undefined;
+    // the notification sits over the page, so a tap anywhere else puts it away
+    const away = e => {
+      if (!e.target.closest || !e.target.closest('.v7-toast')) hideToast();
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [t && t.id]);
   if (!t) return null;
   return html`<div
-    class="v7-toast"
+    class=${'v7-toast' + (t.out ? ' out' : '')}
     role="region"
     aria-label=${L('Последнее действие', 'Last action')}
     onPointerDown=${holdToast}
