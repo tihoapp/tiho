@@ -1950,7 +1950,14 @@ function Tabs() {
 function Toast() {
   const t = U.toast;
   if (!t) return null;
-  return html`<div class="v7-toast" onPointerDown=${holdToast} onFocusIn=${holdToast} key=${t.id}>
+  return html`<div
+    class="v7-toast"
+    role="region"
+    aria-label=${L('Последнее действие', 'Last action')}
+    onPointerDown=${holdToast}
+    onFocusIn=${holdToast}
+    key=${t.id}
+  >
     <div class="v7-grow">
       <p class="v7-toast-t"><span aria-hidden="true">✓ </span>${t.title}</p>
       ${t.sub ? html`<p class="v7-toast-s">${t.sub}</p>` : null}
