@@ -129,16 +129,21 @@ function Head({ title, sub, backTo, right }) {
   </header>`;
 }
 function MenuButton() {
-  return html`<button type="button" class="v7b v7-menu" onClick=${() => open('settings')}>
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  return html`<button
+    type="button"
+    class="v7b v7-menu"
+    aria-label=${L('Настройки', 'Settings')}
+    onClick=${() => open('settings')}
+  >
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path
-        d="M4 7h16M4 12h16M4 17h16"
+        d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"
+        fill="none"
         stroke="currentColor"
         stroke-width="2"
         stroke-linecap="round"
       />
     </svg>
-    <span>${L('настройки', 'settings')}</span>
   </button>`;
 }
 function Seg({ label, items, val, set }) {
@@ -1031,8 +1036,8 @@ function Today() {
           ${B('v7-btn v7-pri', () => startFlow(k), L('отметить сегодня', 'check in for today'))}
         </section>`;
   return html`<${Head}
-      title=${L('сегодня', 'today')}
-      sub=${cap(fHdr(now()))}
+      title=${fHdr(now()).split(', ')[0].toLowerCase()}
+      sub=${fHdr(now()).split(', ').slice(1).join(', ')}
       right=${html`<${MenuButton} />`}
     />
     <div class="v7-stack v7-bottom">
@@ -1238,9 +1243,7 @@ function Coincidences() {
             value=${ofTxt(x.b, x.nb)}
             part=${x.b / x.nb}
           />
-          <p class="v7-note">
-            ${x.f.more}${x.few ? L('. Дней пока мало, это может быть случайностью', '. There are few days so far, this may be chance') : ''}
-          </p>
+          ${x.few ? html`<p class="v7-tag">${L('дней пока мало', 'few days so far')}</p>` : null}
         </section>`,
     )}
     ${c.calm.map(
@@ -1339,41 +1342,44 @@ function Doctor() {
       />
       ${
         s.checked
-          ? html`<section class="v7-card v7-tight" aria-labelledby="v7-fact">
-                <h2 id="v7-fact" class="v7-h2">
-                  ${L('самочувствие и лекарства', 'feeling and medications')}
-                </h2>
-                <dl class="v7-facts">
-                  ${feelRows.map(
-                    x =>
-                      html`<div>
-                        <dt>${L(x[1][0], x[1][1])}</dt>
-                        <dd>${nDays(s.feel[x[0]])}</dd>
-                      </div>`,
-                  )}
-                  ${
-                    s.worse.length
-                      ? html`<div>
-                          <dt>${L('период хуже обычного', 'worse-than-usual period')}</dt>
-                          <dd>${s.worse.join(', ')}</dd>
-                        </div>`
-                      : null
-                  }
-                  ${s.meds
-                    .filter(m => m.due)
-                    .map(
-                      m =>
-                        html`<div>
-                          <dt>${m.m.name}</dt>
-                          <dd>${L('принято ', 'taken ') + ofTxt(m.took, m.due)}</dd>
-                        </div>`,
-                    )}
-                  <div>
-                    <dt>${L('дней с отметкой', 'days with a check-in')}</dt>
-                    <dd>${ofTxt(s.checked, s.n)}</dd>
-                  </div>
-                </dl>
+          ? html`<section
+                class="v7-card v7-stat"
+                aria-label=${L('Дней с отметкой', 'Days with a check-in')}
+              >
+                <p class="v7-big">${s.checked}<span>${L(' из ', ' of ') + s.n}</span></p>
+                <p class="v7-note">${L('дней с отметкой', 'days with a check-in')}</p>
               </section>
+              <section class="v7-card" aria-labelledby="v7-fact">
+                <h2 id="v7-fact" class="v7-h2">${L('самочувствие, дней', 'feeling, days')}</h2>
+                ${feelRows.map(x => html`<${Bar} label=${L(x[1][0], x[1][1])} value=${String(s.feel[x[0]])} part=${s.feel[x[0]] / s.checked} />`)}
+                ${
+                  s.worse.length
+                    ? html`<p class="v7-flag">
+                        <span>${L('период хуже обычного', 'worse-than-usual period')}</span>
+                        <strong>${s.worse.join(', ')}</strong>
+                      </p>`
+                    : null
+                }
+              </section>
+              ${
+                s.meds.filter(m => m.due).length
+                  ? html`<section class="v7-card" aria-labelledby="v7-md">
+                      <h2 id="v7-md" class="v7-h2">
+                        ${L('лекарства, принято', 'medications, taken')}
+                      </h2>
+                      ${s.meds
+                        .filter(m => m.due)
+                        .map(
+                          m =>
+                            html`<${Bar}
+                              label=${m.m.name}
+                              value=${ofTxt(m.took, m.due)}
+                              part=${m.took / m.due}
+                            />`,
+                        )}
+                    </section>`
+                  : null
+              }
               ${
                 s.sym.length
                   ? html`<section class="v7-card" aria-labelledby="v7-sd">

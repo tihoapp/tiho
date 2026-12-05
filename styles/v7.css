@@ -298,7 +298,9 @@
 }
 .v7-menu {
   min-height: 56px;
-  padding: 8px 16px 8px 12px;
+  width: 56px;
+  justify-content: center;
+  padding: 0;
   border-radius: var(--v7-r-pill);
   background: var(--surface);
   box-shadow: 0 0 0 1.5px var(--v7-ctl-line) inset;
@@ -932,4 +934,43 @@
 
 .v7-bigtext .v7-toast {
   font-size: 0.85em;
+}
+
+/* ---- doctor summary: a number first, then bars ---- */
+.v7-stat {
+  gap: 2px;
+}
+.v7-big {
+  margin: 0;
+  font-size: 2.6em;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.v7-big span {
+  font-size: 0.5em;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.v7-flag {
+  margin: 6px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--v7-r-ctl);
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.v7-tag {
+  margin: 4px 0 0;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: var(--v7-r-pill);
+  background: var(--canvas);
+  color: var(--ink2);
+  font-size: 0.86em;
+  font-weight: 600;
 }
