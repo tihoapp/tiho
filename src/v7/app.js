@@ -43,6 +43,7 @@ import {
   steps,
   summary7,
   summaryText7,
+  summaryHtml7,
   worseDay,
 } from './model.js';
 
@@ -1290,15 +1291,25 @@ function Doctor() {
     const ok = () => {
       setShown(true);
       toast({
-        title: L('Скопировала обычным текстом', 'Copied as plain text'),
+        title: L('Скопировала с заголовками', 'Copied with headings'),
         sub: L(
           'Можно вставить в сообщение врачу или в заметки',
           'You can paste it into a message to your doctor or into notes',
         ),
       });
     };
+    const plain = () => navigator.clipboard.writeText(txt).then(ok, () => setShown(true));
     try {
-      navigator.clipboard.writeText(txt).then(ok, () => setShown(true));
+      if (window.ClipboardItem && navigator.clipboard.write)
+        navigator.clipboard
+          .write([
+            new ClipboardItem({
+              'text/plain': new Blob([txt], { type: 'text/plain' }),
+              'text/html': new Blob([summaryHtml7(s)], { type: 'text/html' }),
+            }),
+          ])
+          .then(ok, plain);
+      else plain();
     } catch (e) {
       setShown(true);
     }
@@ -1387,7 +1398,7 @@ function Doctor() {
                 ${L('Только из ваших записей. Не медицинский вывод', 'Only from your entries. Not a medical conclusion')}
               </p>
               <div class="v7-pair">
-                ${B('v7-btn v7-pri', copy, L('скопировать текстом', 'copy as text'))}
+                ${B('v7-btn v7-pri', copy, L('скопировать', 'copy'))}
                 ${B('v7-btn v7-sec', () => open('big'), L('показать крупно', 'show large'))}
               </div>
               ${
@@ -1396,7 +1407,11 @@ function Doctor() {
                       <h2 id="v7-txt" class="v7-h2">
                         ${L('так вставится', 'this is what gets pasted')}
                       </h2>
-                      <pre class="v7-pre" tabindex="0">${txt}</pre>
+                      <div
+                        class="v7-pre v7-rich"
+                        tabindex="0"
+                        dangerouslySetInnerHTML=${{ __html: summaryHtml7(s) }}
+                      ></div>
                     </section>`
                   : null
               }`
@@ -1425,7 +1440,13 @@ function BigSummary() {
       sub=${fDM(s.from) + ' – ' + fDM(s.to)}
       backTo=${L('к врачу', 'for the doctor')}
     />
-    <div class="v7-stack"><pre class="v7-pre v7-huge" tabindex="0">${summaryText7(s)}</pre></div>`;
+    <div class="v7-stack">
+      <div
+        class="v7-pre v7-rich v7-huge"
+        tabindex="0"
+        dangerouslySetInnerHTML=${{ __html: summaryHtml7(s) }}
+      ></div>
+    </div>`;
 }
 
 // ---- settings ----

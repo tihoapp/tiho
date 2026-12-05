@@ -323,40 +323,76 @@ export function summary7(n) {
 }
 export const nDays = n =>
   EN() ? n + (n === 1 ? ' day' : ' days') : n + ' ' + plRu(n, 'день', 'дня', 'дней');
-export function summaryText7(s) {
-  const lines = [];
-  lines.push(L('Сводка ', 'Summary ') + fRange(s.from, s.to) + ', ' + nDays(s.n));
+/** The summary as titled sections, so the copied text keeps its structure anywhere it is pasted. */
+function summarySections7(s) {
+  const out = [];
   const f = FEEL.slice()
     .reverse()
     .filter(x => s.feel[x[0]])
-    .map(x => L(x[1][0], x[1][1]) + ' ' + s.feel[x[0]]);
-  if (f.length) lines.push(L('Самочувствие (дней): ', 'Feeling (days): ') + f.join(', '));
-  if (s.worse.length) lines.push(L('Хуже обычного: ', 'Worse than usual: ') + s.worse.join(', '));
-  for (const m of s.meds)
-    if (m.due)
-      lines.push(
+    .map(x => L(x[1][0], x[1][1]) + ': ' + s.feel[x[0]]);
+  if (f.length) out.push({ h: L('Самочувствие, дней', 'Feeling, days'), items: f });
+  if (s.worse.length)
+    out.push({ h: L('Периоды хуже обычного', 'Worse-than-usual periods'), items: s.worse });
+  const meds = s.meds
+    .filter(m => m.due)
+    .map(
+      m =>
         m.m.name +
-          ': ' +
-          L('принято ' + m.took + ' из ' + m.due, 'taken ' + m.took + ' of ' + m.due),
-      );
-  lines.push(
-    L('Дней с отметкой: ', 'Days with a check-in: ') + s.checked + L(' из ', ' of ') + s.n,
-  );
-  for (const x of s.sym)
-    lines.push(myName(x.s) + ': ' + x.days + L(' из ', ' of ') + s.checked + L(' дней', ' days'));
-  if (s.questions.length) {
-    lines.push('');
-    lines.push(L('Вопросы к врачу:', 'Questions for the doctor:'));
-    for (const q of s.questions) lines.push('– ' + q);
-  }
-  lines.push('');
-  lines.push(
-    L(
+        ': ' +
+        L('принято ' + m.took + ' из ' + m.due, 'taken ' + m.took + ' of ' + m.due),
+    );
+  if (meds.length) out.push({ h: L('Лекарства', 'Medications'), items: meds });
+  if (s.sym.length)
+    out.push({
+      h: L('Симптомы, дней из ', 'Symptoms, days out of ') + s.checked,
+      items: s.sym.map(x => myName(x.s) + ': ' + x.days),
+    });
+  if (s.questions.length)
+    out.push({ h: L('Вопросы к врачу', 'Questions for the doctor'), items: s.questions });
+  return out;
+}
+function summaryHead7(s) {
+  return {
+    title: L('Сводка для врача', 'Summary for the doctor'),
+    range:
+      fRange(s.from, s.to) +
+      ', ' +
+      nDays(s.n) +
+      '. ' +
+      L('Дней с отметкой: ', 'Days with a check-in: ') +
+      s.checked +
+      L(' из ', ' of ') +
+      s.n,
+    foot: L(
       'Из записей в приложении Tiho. Не медицинский вывод',
       'From entries in the Tiho app. Not a medical conclusion',
     ),
-  );
+  };
+}
+export function summaryText7(s) {
+  const h = summaryHead7(s);
+  const lines = [h.title, h.range];
+  for (const sec of summarySections7(s)) {
+    lines.push('', sec.h);
+    for (const it of sec.items) lines.push('• ' + it);
+  }
+  lines.push('', h.foot);
   return lines.join('\n');
+}
+/** Same summary with real headings and lists, for apps that keep formatting (Notes, Mail). */
+export function summaryHtml7(s) {
+  const esc = t =>
+    String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const h = summaryHead7(s);
+  let o = '<h2>' + esc(h.title) + '</h2><p>' + esc(h.range) + '</p>';
+  for (const sec of summarySections7(s))
+    o +=
+      '<p><b>' +
+      esc(sec.h) +
+      '</b></p><ul>' +
+      sec.items.map(it => '<li>' + esc(it) + '</li>').join('') +
+      '</ul>';
+  return o + '<p><i>' + esc(h.foot) + '</i></p>';
 }
 
 // ---- sample data ----

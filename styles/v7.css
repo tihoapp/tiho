@@ -549,6 +549,7 @@
   padding: 8px 0;
 }
 .v7-segb {
+  text-align: center;
   white-space: nowrap;
   min-height: 56px;
   padding: 10px 16px;
@@ -694,6 +695,35 @@
   line-height: 1.5;
   -webkit-user-select: text;
   user-select: text;
+}
+.v7-rich {
+  white-space: normal;
+}
+.v7-rich h2 {
+  margin: 0 0 4px;
+  font-size: 1.2em;
+  line-height: 1.25;
+}
+.v7-rich p {
+  margin: 0;
+}
+.v7-rich p + ul {
+  margin: 4px 0 14px;
+}
+.v7-rich p:has(b) {
+  margin-top: 14px;
+}
+.v7-rich ul {
+  padding-left: 1.2em;
+}
+.v7-rich li {
+  margin: 2px 0;
+}
+.v7-rich i {
+  display: block;
+  margin-top: 14px;
+  font-style: normal;
+  color: var(--ink2);
 }
 .v7-huge {
   font-size: 1.35em;
