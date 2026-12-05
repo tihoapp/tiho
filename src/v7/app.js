@@ -2,6 +2,7 @@
 // next to the free input line. Three labelled sections in a bottom bar; every other
 // screen has a back button that names where it goes.
 import { analyze } from '../core/lexicon.js';
+import { mealByTime, mealName } from '../core/catalog.js';
 import { addD, dk, fDM, fHdr, fT, fromDk, now, todayK } from '../core/dates.js';
 import { entrySub, entryTitle, onDay } from '../core/entries.js';
 import { defaults, saveS, uid } from '../core/storage.js';
@@ -596,6 +597,87 @@ function AnswerBody({ c }) {
         )}
       </div>
     </section>`;
+  if (c.type === 'listening')
+    return html`<section class="v7-card v7-answer" role="status">
+      <h2 class="v7-h2">${L('слушаю', 'listening')}</h2>
+      <div class="v7-wave" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p class="v7-body">
+        ${L('Скажите как есть. Я покажу текст в строке, вы проверите и сохраните', 'Say it as it is. I’ll put the text in the line, you check it and save')}
+      </p>
+      ${B(
+        'v7-btn v7-sec',
+        () => {
+          if (c.stop) c.stop();
+          close();
+        },
+        L('отмена', 'cancel'),
+      )}
+    </section>`;
+  if (c.type === 'photo') {
+    const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
+    const savePhoto = () => {
+      const w = (c.words || '').trim();
+      const ids = addEntriesLocal([
+        {
+          kind: 'food',
+          items: w ? [w] : [],
+          words: w,
+          meal: c.meal,
+          photo: c.url,
+          at: c.at,
+        },
+      ]);
+      close();
+      toast({
+        title: L('Записала: ', 'Saved: ') + mealName(c.meal),
+        sub: (w ? cap(w) + ', ' : '') + L('сегодня, ', 'today, ') + fT(new Date(c.at)),
+        undo: () => removeEntries(ids),
+      });
+    };
+    return html`<section class="v7-card v7-answer" aria-labelledby="v7-ph">
+      <div class="v7-photo-head">
+        <img class="v7-photo" src=${c.url} alt=${L('Ваше фото еды', 'Your food photo')} />
+        <div class="v7-grow">
+          <h2 id="v7-ph" class="v7-h2">${L('фото еды', 'food photo')}</h2>
+          <p class="v7-note">${L('Сегодня, ', 'Today, ') + fT(new Date(c.at))}</p>
+        </div>
+      </div>
+      <p class="v7-lbl" id="v7-ml">${L('какой это прием пищи?', 'which meal is it?')}</p>
+      <div class="v7-opts v7-opts-2" role="group" aria-labelledby="v7-ml">
+        ${meals.map(m =>
+          B(
+            'v7-opt' + (c.meal === m ? ' on' : ''),
+            () => {
+              c.meal = m;
+              haptic('tap');
+              rr();
+            },
+            (c.meal === m ? '✓ ' : '') + mealName(m),
+            { 'aria-pressed': c.meal === m ? 'true' : 'false' },
+          ),
+        )}
+      </div>
+      <label class="v7-lbl" for="v7-pw"
+        >${L('что на фото, если хотите', 'what is it, if you like')}</label
+      >
+      <input
+        id="v7-pw"
+        class="v7-input v7-boxed"
+        value=${c.words || ''}
+        onInput=${e => {
+          c.words = e.target.value;
+        }}
+        placeholder=${L('например, паста с томатами', 'for example, pasta with tomatoes')}
+        autocomplete="off"
+      />
+      <div class="v7-pair">
+        ${B('v7-btn v7-pri', savePhoto, L('сохранить', 'save'))}
+        ${B('v7-btn v7-sec', close, L('отмена', 'cancel'))}
+      </div>
+    </section>`;
+  }
   if (c.type === 'note')
     return html`<section class="v7-card v7-answer" role="status">
       <h2 class="v7-h2">${L('Записала заметкой: ', 'Saved as a note: ') + qt(c.words)}</h2>
@@ -850,12 +932,25 @@ function startVoice(setText) {
     const rec = new SR();
     rec.lang = LANG === 'en' ? 'en-US' : 'ru-RU';
     rec.interimResults = false;
-    rec.onresult = e => setText(e.results[0][0].transcript);
+    const done = () => {
+      if (U.card && U.card.type === 'listening') {
+        U.card = null;
+        rr();
+      }
+    };
+    rec.onresult = e => {
+      setText(e.results[0][0].transcript);
+      haptic('ok');
+      done();
+    };
+    rec.onend = done;
     rec.onerror = () => {
       U.card = { type: 'voice' };
       rr();
     };
     rec.start();
+    U.card = { type: 'listening', stop: () => rec.abort() };
+    rr();
     announce(L('Слушаю', 'Listening'));
   } catch (e) {
     U.card = { type: 'voice' };
@@ -893,14 +988,10 @@ function InputLine({ placeholder }) {
     e.target.value = '';
     if (!f) return;
     readPhotoFile(f, url => {
-      const ids = addEntriesLocal([
-        { kind: 'food', items: [], words: '', photo: url, at: Date.now() },
-      ]);
-      toast({
-        title: L('Записала фото еды', 'Saved a food photo'),
-        sub: L('Сегодня, ', 'Today, ') + fT(new Date()),
-        undo: () => removeEntries(ids),
-      });
+      if (!url) return;
+      U.card = { type: 'photo', url, at: Date.now(), meal: mealByTime(new Date()), words: '' };
+      haptic('ok');
+      rr();
     });
   };
   return html`<form class="v7-line" onSubmit=${send}>
