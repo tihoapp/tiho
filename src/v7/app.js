@@ -1936,7 +1936,7 @@ function Tabs() {
     ['coin', L('совпадения', 'patterns'), 'M4 19V11M10 19V5M16 19v-6M22 19H2'],
     [
       'doc',
-      L('к врачу', 'for the doctor'),
+      L('к врачу', 'doctor'),
       'M8.5 3.8h7v3h-7zM6.5 5.3H5v15.2h14V5.3h-1.5M8.5 11.5h7M8.5 15.5h5',
     ],
   ];
