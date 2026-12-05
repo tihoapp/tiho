@@ -1031,3 +1031,80 @@
     height: 28px;
   }
 }
+
+/* ---- sheet: interrupting cards open over the screen and never push the page ---- */
+.v7-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim);
+  animation: v7fade 0.2s ease;
+}
+.v7-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  max-height: 90%;
+  overflow-y: auto;
+  padding: 10px var(--gr) calc(20px + env(safe-area-inset-bottom, 0px)) var(--gl);
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -10px 40px var(--shadow);
+  animation: v7up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.v7-sheet .v7-card {
+  padding: 8px 4px 4px;
+  background: transparent;
+  box-shadow: none;
+}
+.v7-handle {
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 6px;
+  border-radius: 3px;
+  background: var(--v7-ctl-line);
+}
+@keyframes v7fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes v7up {
+  from {
+    transform: translateY(28px);
+    opacity: 0.4;
+  }
+}
+.v7-ai {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--v7-r-ctl);
+  background: var(--t-state);
+  color: var(--ink);
+  font-size: 0.86em;
+  line-height: 1.35;
+}
+.v7-ai svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.v7-toast-ai {
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v7-scrim,
+  .v7-sheet {
+    animation: none;
+  }
+}
+
+.v7-sheet h2:focus,
+.v7-sheet h2:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

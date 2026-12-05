@@ -521,31 +521,75 @@ function countLine(r, n, meds) {
 }
 
 let LASTCARD = null;
+/** Small note wherever AI interpreted something: it can be wrong and the person should check. */
+function Ai({ text }) {
+  return html`<p class="v7-ai">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5-5.1-1.9 5.1-1.9z" fill="currentColor" />
+    </svg>
+    <span>${text}</span>
+  </p>`;
+}
+function closeCard() {
+  const c = U.card;
+  if (c && c.stop) c.stop();
+  U.card = null;
+  rr();
+}
+/** Every card that interrupts (voice, food photo, questions, safety) opens over the screen. */
 function AnswerCard() {
   const c = U.card;
   const ref = useRef(null);
   useEffect(() => {
-    if (c && c !== LASTCARD && ref.current) {
+    if (!c || !ref.current) return undefined;
+    const el = ref.current;
+    if (c !== LASTCARD) {
       LASTCARD = c;
-      const h = ref.current.querySelector('h2');
+      const h = el.querySelector('h2');
       if (h) {
         h.setAttribute('tabindex', '-1');
         h.focus({ preventScroll: true });
       }
-      ref.current.scrollIntoView({
-        block: 'center',
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      });
     }
+    const key = e => {
+      if (e.key === 'Escape') closeCard();
+      if (e.key !== 'Tab') return;
+      const f = [...el.querySelectorAll('button, input, [href]')].filter(x => !x.disabled);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (
+        e.shiftKey &&
+        (document.activeElement === first || !el.contains(document.activeElement))
+      ) {
+        e.preventDefault();
+        last.focus();
+      } else if (
+        !e.shiftKey &&
+        (document.activeElement === last || !el.contains(document.activeElement))
+      ) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
   });
   if (!c) return null;
-  return html`<div ref=${ref}><${AnswerBody} c=${c} /></div>`;
+  return html`<div class="v7-scrim" onClick=${closeCard}></div>
+    <div
+      class="v7-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label=${c.type === 'listening' ? L('Голосовой ввод', 'Voice input') : c.type === 'photo' ? L('Фото еды', 'Food photo') : L('Сообщение', 'Message')}
+      ref=${ref}
+    >
+      <div class="v7-handle" aria-hidden="true"></div>
+      <${AnswerBody} c=${c} />
+    </div>`;
 }
 function AnswerBody({ c }) {
-  const close = () => {
-    U.card = null;
-    rr();
-  };
+  const close = closeCard;
   if (c.type === 'medagain')
     return html`<section class="v7-card v7-answer" role="status">
       <h2 class="v7-h2">
@@ -606,6 +650,9 @@ function AnswerBody({ c }) {
       <p class="v7-body">
         ${L('Скажите как есть. Я покажу текст в строке, вы проверите и сохраните', 'Say it as it is. I’ll put the text in the line, you check it and save')}
       </p>
+      <${Ai}
+        text=${L('Речь в текст переводит ИИ. Он может ослышаться, проверьте перед сохранением', 'AI turns speech into text. It can mishear, so check before saving')}
+      />
       ${B(
         'v7-btn v7-sec',
         () => {
@@ -617,12 +664,17 @@ function AnswerBody({ c }) {
     </section>`;
   if (c.type === 'photo') {
     const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
+    if (!c.guess) {
+      c.guess = guessFood();
+      c.pick = c.guess.slice();
+    }
     const savePhoto = () => {
       const w = (c.words || '').trim();
+      const items = c.pick.concat(w ? [w] : []);
       const ids = addEntriesLocal([
         {
           kind: 'food',
-          items: w ? [w] : [],
+          items,
           words: w,
           meal: c.meal,
           photo: c.url,
@@ -632,7 +684,10 @@ function AnswerBody({ c }) {
       close();
       toast({
         title: L('Записала: ', 'Saved: ') + mealName(c.meal),
-        sub: (w ? cap(w) + ', ' : '') + L('сегодня, ', 'today, ') + fT(new Date(c.at)),
+        sub:
+          (items.length ? cap(items.join(', ')) + ', ' : '') +
+          L('сегодня, ', 'today, ') +
+          fT(new Date(c.at)),
         undo: () => removeEntries(ids),
       });
     };
@@ -644,6 +699,24 @@ function AnswerBody({ c }) {
           <p class="v7-note">${L('Сегодня, ', 'Today, ') + fT(new Date(c.at))}</p>
         </div>
       </div>
+      <p class="v7-lbl" id="v7-gl">${L('похоже на', 'looks like')}</p>
+      <div class="v7-chips" role="group" aria-labelledby="v7-gl">
+        ${c.guess.map(g =>
+          B(
+            'v7-chip' + (c.pick.includes(g) ? ' on' : ''),
+            () => {
+              c.pick = c.pick.includes(g) ? c.pick.filter(z => z !== g) : c.pick.concat([g]);
+              haptic('tap');
+              rr();
+            },
+            (c.pick.includes(g) ? '✓ ' : '') + g,
+            { 'aria-pressed': c.pick.includes(g) ? 'true' : 'false' },
+          ),
+        )}
+      </div>
+      <${Ai}
+        text=${L('Это догадка ИИ, он может ошибаться. Уберите лишнее касанием. В прототипе догадка имитируется', 'An AI guess, it can be wrong. Tap to remove what is not there. In this prototype the guess is simulated')}
+      />
       <p class="v7-lbl" id="v7-ml">${L('какой это прием пищи?', 'which meal is it?')}</p>
       <div class="v7-opts v7-opts-2" role="group" aria-labelledby="v7-ml">
         ${meals.map(m =>
@@ -660,7 +733,7 @@ function AnswerBody({ c }) {
         )}
       </div>
       <label class="v7-lbl" for="v7-pw"
-        >${L('что на фото, если хотите', 'what is it, if you like')}</label
+        >${L('добавить своими словами', 'add in your own words')}</label
       >
       <input
         id="v7-pw"
@@ -669,7 +742,7 @@ function AnswerBody({ c }) {
         onInput=${e => {
           c.words = e.target.value;
         }}
-        placeholder=${L('например, паста с томатами', 'for example, pasta with tomatoes')}
+        placeholder=${L('например, с сыром', 'for example, with cheese')}
         autocomplete="off"
       />
       <div class="v7-pair">
@@ -848,6 +921,7 @@ function handle(text) {
         'Из ваших слов ' + qt(t) + '. Попадет в сводку к врачу',
         'From your words ' + qt(t) + '. It goes into the doctor summary',
       ),
+      ai: true,
       undoLabel: L('это не так', 'that’s not right'),
       undo: () => {
         r.feel = prev.feel;
@@ -875,6 +949,7 @@ function handle(text) {
     return toast({
       title: L('Записала: ', 'Saved: ') + a.items.join(', '),
       sub: L('Сегодня, ', 'Today, ') + fT(new Date(at)),
+      ai: true,
       undo: () => removeEntries(ids),
     });
   }
@@ -908,6 +983,7 @@ function handle(text) {
               '. I won’t link this entry with food or anything else',
           )
         : L('Сегодня, ', 'Today, ') + fT(new Date(at)),
+      ai: true,
       undo: () => removeEntries(ids),
     });
   }
@@ -975,6 +1051,16 @@ function readPhotoFile(file, cb) {
   fr.readAsDataURL(file);
 }
 
+/** Prototype stand-in for dish recognition: the person's most frequent past foods, or a neutral default. */
+function guessFood() {
+  const n = {};
+  for (const e of ST.entries)
+    if (e.kind === 'food') for (const it of e.items || []) n[it] = (n[it] || 0) + 1;
+  const top = Object.keys(n)
+    .sort((x, y) => n[y] - n[x])
+    .slice(0, 3);
+  return top.length ? top : [L('паста', 'pasta'), L('томаты', 'tomatoes'), L('зелень', 'herbs')];
+}
 function InputLine({ placeholder }) {
   const [t, setT] = useState('');
   const send = e => {
@@ -1134,7 +1220,6 @@ function Today() {
     <div class="v7-stack v7-bottom">
       ${ST.demo ? html`<${SampleBanner} />` : null} ${U.flow ? null : html`<${WorseBanner} />`}
       ${v.simple ? null : html`<${YesterdayCard} />`} ${main}
-      <${AnswerCard} />
       ${v.simple || U.flow ? null : html`<${TodayEntries} />`}
     </div>
     ${
@@ -2079,6 +2164,7 @@ function Toast() {
     <div class="v7-grow">
       <p class="v7-toast-t"><span aria-hidden="true">✓ </span>${t.title}</p>
       ${t.sub ? html`<p class="v7-toast-s">${t.sub}</p>` : null}
+      ${t.ai ? html`<p class="v7-toast-s v7-toast-ai">${L('Разобрал ИИ, он может ошибаться. Проверьте', 'Read by AI, it can be wrong. Check it')}</p>` : null}
     </div>
     <div class="v7-toast-acts">
       ${
@@ -2166,6 +2252,7 @@ export function App7() {
     <main class="v7-scroll" id="v7-main">${screen}</main>
     <${Toast} />
     ${showTabs ? html`<${Tabs} />` : null}
+    <${AnswerCard} />
     <div id="v7-live" class="v7-sr" aria-live="polite" role="status"></div>
   </div>`;
 }
