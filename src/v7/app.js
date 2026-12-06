@@ -4,9 +4,9 @@
 import { analyze } from '../core/lexicon.js';
 import { mealByTime, mealName } from '../core/catalog.js';
 import { addD, dk, fDM, fHdr, fT, fromDk, now, todayK } from '../core/dates.js';
-import { entrySub, entryTitle, onDay } from '../core/entries.js';
+import { entrySub as entrySubCore, entryTitle, onDay } from '../core/entries.js';
 import { defaults, saveS, uid } from '../core/storage.js';
-import { L, cap, lc, qt } from '../core/text.js';
+import { L, lc, qt } from '../core/text.js';
 import { html, useEffect, useRef, useState } from '../lib/preact.js';
 import { LANG, ST, setLANG, setST } from '../state/store.js';
 import { Mascot } from '../ui/components.js';
@@ -344,7 +344,7 @@ function CheckCard() {
     q = isToday
       ? L(myName(s.k) + ' сегодня?', myName(s.k) + ' today?')
       : L(myName(s.k) + ' вчера?', myName(s.k) + ' yesterday?');
-    q = cap(q);
+    q = lc(q);
     body = html`<div class="v7-opts v7-opts-2">
         ${LEVEL.map(([v]) =>
           B(
@@ -368,7 +368,7 @@ function CheckCard() {
       )}`;
   } else {
     const m = s.m;
-    q = cap(
+    q = lc(
       isToday
         ? L(m.name + ' сегодня?', m.name + ' today?')
         : L(m.name + ' вчера?', m.name + ' yesterday?'),
@@ -493,9 +493,7 @@ function TodayEntries() {
             <span class="v7-time">${fT(new Date(last.at))}</span>
             <span class="v7-grow"
               ><span class="v7-entry-t">${last.words ? qt(last.words) : entryTitle(last)}</span
-              ><span class="v7-entry-s"
-                >${last.words ? entryLine(last) : entrySub(last)}</span
-              ></span
+              ><span class="v7-entry-s">${last.words ? entryLine(last) : sub7(last)}</span></span
             >
           </div>`
         : null
@@ -510,11 +508,16 @@ function TodayEntries() {
     )}
   </section>`;
 }
+/** v7 keeps names of symptoms and foods lowercase everywhere; medication names stay as written. */
+function sub7(e) {
+  const t = entrySubCore(e);
+  return e.kind === 'med' ? t : lc(t);
+}
 function entryLine(e) {
   const t = entryTitle(e);
-  const s = entrySub(e);
+  const s = sub7(e);
   return (
-    cap([t, s].filter(Boolean).map(lc).join(', ')) +
+    lc([t, s].filter(Boolean).map(lc).join(', ')) +
     (e.cause ? L('. Причина с ваших слов: ', '. Cause in your words: ') + e.cause : '')
   );
 }
@@ -593,7 +596,7 @@ function AnswerCard() {
       class="v7-sheet"
       role="dialog"
       aria-modal="true"
-      aria-label=${c.type === 'listening' ? L('Голосовой ввод', 'Voice input') : c.type === 'photo' ? L('Фото еды', 'Food photo') : L('Сообщение', 'Message')}
+      aria-label=${c.type === 'photo' ? L('Фото еды', 'Food photo') : L('Сообщение', 'Message')}
       ref=${ref}
     >
       <div class="v7-handle" aria-hidden="true"></div>
@@ -653,27 +656,6 @@ function AnswerBody({ c }) {
         )}
       </div>
     </section>`;
-  if (c.type === 'listening')
-    return html`<section class="v7-card v7-answer" role="status">
-      <h2 class="v7-h2">${L('слушаю', 'listening')}</h2>
-      <div class="v7-wave" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-      </div>
-      <p class="v7-body">
-        ${L('Скажите как есть. Я покажу текст в строке, вы проверите и сохраните', 'Say it as it is. I’ll put the text in the line, you check it and save')}
-      </p>
-      <${Ai}
-        text=${L('Речь в текст переводит ИИ. Он может ослышаться, проверьте перед сохранением', 'AI turns speech into text. It can mishear, so check before saving')}
-      />
-      ${B(
-        'v7-btn v7-sec',
-        () => {
-          if (c.stop) c.stop();
-          close();
-        },
-        L('отмена', 'cancel'),
-      )}
-    </section>`;
   if (c.type === 'photo') {
     const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
     if (!c.guess) {
@@ -697,7 +679,7 @@ function AnswerBody({ c }) {
       toast({
         title: L('Записала: ', 'Saved: ') + mealName(c.meal),
         sub:
-          (items.length ? cap(items.join(', ')) + ', ' : '') +
+          (items.length ? lc(items.join(', ')) + ', ' : '') +
           L('сегодня, ', 'today, ') +
           fT(new Date(c.at)),
         undo: () => removeEntries(ids),
@@ -1021,8 +1003,8 @@ function startVoice(setText) {
     rec.lang = LANG === 'en' ? 'en-US' : 'ru-RU';
     rec.interimResults = false;
     const done = () => {
-      if (U.card && U.card.type === 'listening') {
-        U.card = null;
+      if (U.rec) {
+        U.rec = null;
         rr();
       }
     };
@@ -1032,12 +1014,22 @@ function startVoice(setText) {
       done();
     };
     rec.onend = done;
-    rec.onerror = () => {
+    rec.onerror = e => {
+      U.rec = null;
+      if (e && e.error === 'aborted') return rr();
       U.card = { type: 'voice' };
       rr();
     };
     rec.start();
-    U.card = { type: 'listening', stop: () => rec.abort() };
+    U.rec = {
+      t0: Date.now(),
+      stop: () => rec.stop(),
+      cancel: () => {
+        rec.abort();
+        U.rec = null;
+        rr();
+      },
+    };
     rr();
     announce(L('Слушаю', 'Listening'));
   } catch (e) {
@@ -1072,6 +1064,49 @@ function guessFood() {
     .sort((x, y) => n[y] - n[x])
     .slice(0, 3);
   return top.length ? top : [L('паста', 'pasta'), L('томаты', 'tomatoes'), L('зелень', 'herbs')];
+}
+/** Voice: the screen above the line listens; the line stays, with stop in place of the mic. */
+function Recording() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick(x => x + 1), 500);
+    const st = document.getElementById('v7-stop');
+    if (st) st.focus();
+    // leave the line visible: the screen ends where the line starts
+    const fit = () => {
+      const r = document.querySelector('.v7-rec');
+      const d = document.querySelector('.v7-recording .v7-dock');
+      if (!r || !d) return;
+      const pb = r.getBoundingClientRect().bottom - d.getBoundingClientRect().top + 16;
+      r.style.paddingBottom = Math.max(24, Math.round(pb)) + 'px';
+    };
+    fit();
+    addEventListener('resize', fit);
+    return () => {
+      clearInterval(id);
+      removeEventListener('resize', fit);
+    };
+  }, []);
+  if (!U.rec) return null;
+  const sec = Math.floor((Date.now() - U.rec.t0) / 1000);
+  const tm = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  return html`<div class="v7-rec" role="dialog" aria-label=${L('Голосовой ввод', 'Voice input')}>
+    <div class="v7-rec-top">
+      <h2 class="v7-h2">${L('слушаю', 'listening')}</h2>
+    </div>
+    <div class="v7-rec-mid">
+      <p class="v7-rec-time"><span class="v7-rec-dot" aria-hidden="true"></span>${tm}</p>
+      <div class="v7-wave v7-wave-big" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p class="v7-body">
+        ${L('Скажите как есть. Нажмите «стоп», и текст появится в строке', 'Say it as it is. Press stop and the text appears in the line')}
+      </p>
+    </div>
+    <${Ai}
+      text=${L('Речь в текст переводит ИИ. Он может ослышаться, проверьте перед сохранением', 'AI turns speech into text. It can mishear, so check before saving')}
+    />
+  </div>`;
 }
 function InputLine({ placeholder }) {
   const [t, setT] = useState('');
@@ -1119,30 +1154,40 @@ function InputLine({ placeholder }) {
       class="v7-input"
       value=${t}
       onInput=${e => setT(e.target.value)}
-      placeholder=${placeholder || L('что-нибудь еще?', 'anything else?')}
+      placeholder=${U.rec ? L('записываю…', 'recording…') : placeholder || L('скажите или напишите', 'say or type')}
+      readonly=${!!U.rec}
       enterkeyhint="send"
       autocomplete="off"
     />
     ${
-      t.trim()
-        ? html`<button type="submit" class="v7b v7-mic v7-send">${L('записать', 'save')}</button>`
-        : html`<button type="button" class="v7b v7-mic" onClick=${() => startVoice(setT)}>
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.9"
-              stroke-linecap="round"
-            >
-              <rect x="9" y="3.5" width="6" height="11" rx="3" />
-              <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
-            </svg>
-            <span class="v7-sr">${L('Сказать голосом', 'Speak')}</span>
+      U.rec
+        ? html`<button
+            type="button"
+            class="v7b v7-mic v7-stop"
+            id="v7-stop"
+            onClick=${() => U.rec && U.rec.stop()}
+          >
+            <span class="v7-sq" aria-hidden="true"></span>${L('стоп', 'stop')}
           </button>`
+        : t.trim()
+          ? html`<button type="submit" class="v7b v7-mic v7-send">${L('записать', 'save')}</button>`
+          : html`<button type="button" class="v7b v7-mic" onClick=${() => startVoice(setT)}>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+              >
+                <rect x="9" y="3.5" width="6" height="11" rx="3" />
+                <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+              </svg>
+              <span class="v7-sr">${L('Сказать голосом', 'Speak')}</span>
+            </button>`
     }
   </form>`;
 }
@@ -1177,7 +1222,7 @@ function TapPad() {
       ${B('v7-padb v7-quiet', () => setPick(null), L('отмена', 'cancel'))}
     </div>`;
   if (pick && pick.sym)
-    return html`<div class="v7-pad" role="group" aria-label=${cap(myName(pick.sym))}>
+    return html`<div class="v7-pad" role="group" aria-label=${lc(myName(pick.sym))}>
       ${[1, 2, 3].map(v =>
         B(
           'v7-padb',
@@ -1192,14 +1237,14 @@ function TapPad() {
               undo: () => removeEntries(ids),
             });
           },
-          cap(myName(pick.sym)) + ', ' + levelName(v),
+          lc(myName(pick.sym)) + ', ' + levelName(v),
         ),
       )}
       ${B('v7-padb v7-quiet', () => setPick(null), L('отмена', 'cancel'))}
     </div>`;
   return html`<div class="v7-pad" role="group" aria-label=${L('Записать сейчас', 'Save now')}>
     <h2 class="v7-h2 v7-padh">${L('записать сейчас', 'save now')}</h2>
-    ${myList().map(k => B('v7-padb', () => setPick({ sym: k }), cap(myName(k))))}
+    ${myList().map(k => B('v7-padb', () => setPick({ sym: k }), lc(myName(k))))}
     ${B('v7-padb', () => setPick('food'), L('еда', 'food'))}
     ${meds.map(m => B('v7-padb', () => medTap(m), m.name + L(': приняла', ': taken')))}
   </div>`;
@@ -1311,13 +1356,13 @@ function AllToday() {
       at: e.at,
       id: e.id,
       t: e.words ? qt(e.words) : entryTitle(e),
-      s: e.words ? entryLine(e) : entrySub(e),
+      s: e.words ? entryLine(e) : sub7(e),
       photo: e.photo,
     });
   rows.sort((a, b) => a.at - b.at);
   return html`<${Head}
       title=${L('все записи за сегодня', 'all entries today')}
-      sub=${cap(fHdr(now()))}
+      sub=${lc(fHdr(now()))}
       backTo=${L('сегодня', 'today')}
     />
     <div class="v7-stack">
@@ -1423,8 +1468,8 @@ function Coincidences() {
   else
     body = html`${c.found.map(
       x =>
-        html`<section class="v7-card" aria-label=${cap(x.f.name) + L(' и ', ' and ') + myName(x.s)}>
-          <h2 class="v7-h2">${cap(x.f.name) + L(' и ', ' and ') + myName(x.s)}</h2>
+        html`<section class="v7-card" aria-label=${lc(x.f.name) + L(' и ', ' and ') + myName(x.s)}>
+          <h2 class="v7-h2">${lc(x.f.name) + L(' и ', ' and ') + myName(x.s)}</h2>
           <${Bar} label=${x.f.yes} value=${ofTxt(x.a, x.ya)} part=${x.a / x.ya} />
           <${Bar}
             label=${L('в остальные дни', 'on other days')}
@@ -1437,7 +1482,7 @@ function Coincidences() {
     ${c.calm.map(
       x =>
         html`<section class="v7-card">
-          <h2 class="v7-h2">${cap(x.f.name) + L(' и ', ' and ') + myName(x.s)}</h2>
+          <h2 class="v7-h2">${lc(x.f.name) + L(' и ', ' and ') + myName(x.s)}</h2>
           <${Bar} label=${x.f.yes} value=${ofTxt(x.a, x.ya)} part=${x.a / x.ya} />
           <${Bar}
             label=${L('в остальные дни', 'on other days')}
@@ -1450,7 +1495,7 @@ function Coincidences() {
     ${c.flat.map(
       x =>
         html`<section class="v7-card">
-          <h2 class="v7-h2">${cap(myName(x.s))}</h2>
+          <h2 class="v7-h2">${lc(myName(x.s))}</h2>
           <${Bar}
             label=${L('дней с ним', 'days with it')}
             value=${ofTxt(x.days, x.days)}
@@ -2230,7 +2275,8 @@ export function App7() {
     if (ST.city && !ST.demo) fetchWx(false);
     const k = e => {
       if (e.key === 'Escape') {
-        if (U.toast) hideToast();
+        if (U.rec) U.rec.cancel();
+        else if (U.toast) hideToast();
         else if (U.card) {
           U.card = null;
           rr();
@@ -2269,10 +2315,13 @@ export function App7() {
   else if (U.tab === 'doc') screen = html`<${Doctor} />`;
   else screen = html`<${Today} />`;
   const showTabs = !ob && !v.simple && !U.flow;
-  return html`<div class=${'phone v7' + (ST.bigText ? ' v7-bigtext' : '')} ref=${root}>
+  return html`<div
+    class=${'phone v7' + (ST.bigText ? ' v7-bigtext' : '') + (U.rec ? ' v7-recording' : '')}
+    ref=${root}
+  >
     <main class="v7-scroll" id="v7-main">${screen}</main>
     <${Toast} />
-    ${showTabs ? html`<${Tabs} />` : null}
+    ${showTabs ? html`<${Tabs} />` : null} ${U.rec ? html`<${Recording} />` : null}
     <${AnswerCard} />
     <div id="v7-live" class="v7-sr" aria-live="polite" role="status"></div>
   </div>`;

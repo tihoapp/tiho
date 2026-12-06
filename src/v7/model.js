@@ -5,7 +5,7 @@ import { onPeriod, isHot, weatherOn, hsh } from '../core/context.js';
 import { DAY, addD, dk, fromDk, fRange, now, todayK } from '../core/dates.js';
 import { E } from '../core/entries.js';
 import { uid } from '../core/storage.js';
-import { L, plRu, EN, cap } from '../core/text.js';
+import { L, plRu, EN, lc } from '../core/text.js';
 import { ST } from '../state/store.js';
 
 /** Catalog for onboarding, ordered by how often people with MS name it. */
@@ -133,7 +133,7 @@ export function checkSentence(r) {
   }
   const head = feelName(r.feel);
   const tail = parts.join(', ');
-  return cap(head) + (tail ? '. ' + cap(tail) : '');
+  return lc(head) + (tail ? '. ' + lc(tail) : '');
 }
 
 /** Copy yesterday's check-in onto today ("as yesterday"). */

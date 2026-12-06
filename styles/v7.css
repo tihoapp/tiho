@@ -1126,3 +1126,100 @@
   outline: none;
   box-shadow: none;
 }
+
+/* ---- voice: a recording screen above the line; the line stays and its mic turns into stop ---- */
+.v7-rec {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) var(--gr) 132px var(--gl);
+  background: var(--surface);
+  animation: v7fade 0.2s ease;
+}
+.v7-recording .v7-dock {
+  z-index: 32;
+  background: var(--surface);
+}
+.v7-rec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.v7-rec-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.v7-rec-time {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.3em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.v7-rec-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  animation: v7blink 1s steps(2, start) infinite;
+}
+@keyframes v7blink {
+  to {
+    visibility: hidden;
+  }
+}
+.v7-wave-big {
+  height: 120px;
+  gap: 8px;
+}
+.v7-wave-big i {
+  width: 9px;
+  border-radius: 5px;
+  animation-name: v7wavebig;
+}
+.v7-wave-big i:nth-child(4n) {
+  animation-delay: 0.45s;
+}
+@keyframes v7wavebig {
+  0%,
+  100% {
+    height: 18px;
+  }
+  50% {
+    height: 108px;
+  }
+}
+.v7-stop {
+  padding: 0 18px;
+  gap: 8px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.v7-sq {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v7-rec,
+  .v7-rec-dot {
+    animation: none;
+  }
+  .v7-wave-big i {
+    animation: none;
+    height: 64px;
+  }
+}
