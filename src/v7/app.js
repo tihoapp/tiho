@@ -1297,9 +1297,7 @@ function Today() {
             ? null
             : html`<div class="v7-padwrap"><${TapPad} /></div>`
           : html`<div class="v7-dock">
-              <${InputLine}
-                placeholder=${U.flow ? L('или скажите своими словами', 'or say it in your own words') : null}
-              />
+              <${InputLine} placeholder=${U.flow ? L('или скажите', 'or say it') : null} />
             </div>`
     }`;
 }
