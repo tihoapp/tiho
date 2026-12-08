@@ -968,7 +968,7 @@
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
 }
 .v7-big span {
   font-size: 0.5em;
