@@ -1154,7 +1154,7 @@ function InputLine({ placeholder }) {
       class="v7-input"
       value=${t}
       onInput=${e => setT(e.target.value)}
-      placeholder=${U.rec ? L('записываю…', 'recording…') : placeholder || L('скажите или напишите', 'say or type')}
+      placeholder=${U.rec ? L('записываю…', 'recording…') : placeholder || L('голос или текст', 'say or type')}
       readonly=${!!U.rec}
       enterkeyhint="send"
       autocomplete="off"
