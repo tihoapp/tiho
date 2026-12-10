@@ -1184,7 +1184,7 @@ function Recording() {
     <p class="v10-timer">${Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')}</p>
     <div class="v10-wave" aria-hidden="true">${bars}</div>
     <p class="v10-label">
-      ${L('текст появится в строке, его можно поправить', 'the text appears in the line, you can fix it there')}
+      ${L('текст появится в строке, его можно поправить', 'the text appears in the input, you can fix it there')}
     </p>
   </div>`;
 }
