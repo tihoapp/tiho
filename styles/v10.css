@@ -186,6 +186,8 @@
   flex-direction: column;
 }
 .v10-scroll {
+  /* rows adapt to the width of the app itself, which can be narrower than the window */
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -384,15 +386,16 @@
 }
 .v10-med {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   min-height: 64px;
   padding: 8px 0;
 }
-/* a long name keeps its line: the button moves under it instead of squeezing the name */
-.v10-med .v10-grow,
-.v10-sym .v10-grow {
+/* in large text a long name keeps its line and the button moves under it */
+.v10-bigtext .v10-med {
+  flex-wrap: wrap;
+}
+.v10-bigtext .v10-med .v10-grow {
   flex: 1 1 auto;
 }
 .v10-entry {
@@ -435,31 +438,30 @@
 .v10-daytop .masc {
   margin: -4px 0 -4px -4px;
 }
+/* one grid for every row: name, bars, word. the columns never jump between rows */
 .v10-sym {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto calc(var(--fl) * var(--lvl-n, 4.4));
   align-items: center;
-  gap: 4px 12px;
+  column-gap: 12px;
   min-height: 48px;
   padding: 4px 0;
 }
+.v10-en .v10-sym {
+  --lvl-n: 5.4;
+}
+.v10-sym .v10-grow {
+  overflow-wrap: anywhere;
+}
 .v10-symr {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
+  display: contents;
 }
 .v10-meter {
   display: flex;
   gap: 3px;
-  flex: none;
-}
-/* in large text the word says the level; the bars would only push it to a second line */
-.v10-bigtext .v10-meter {
-  display: none;
 }
 .v10-meter i {
-  width: 18px;
+  width: 16px;
   height: 6px;
   border-radius: 3px;
   background: var(--line);
@@ -467,9 +469,22 @@
 .v10-meter i.on {
   background: var(--ink);
 }
+/* in large text and on narrow phones the word says the level; the bars would squeeze the name */
+.v10-bigtext .v10-meter {
+  display: none;
+}
+.v10-bigtext .v10-sym {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@container (max-width: 309px) {
+  .v10-meter {
+    display: none;
+  }
+  .v10-sym {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 .v10-lvl {
-  min-width: 70px;
-  flex: none;
   text-align: right;
   font-size: var(--fl);
   line-height: var(--ll);

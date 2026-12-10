@@ -765,8 +765,14 @@ function exitSample() {
     sub: L('это ваш дневник', 'this is your diary'),
   });
 }
-/** Large text or a narrow phone: the hint in the input line has to be short to stay on one line. */
-const tight = () => !!ST.bigText || window.innerWidth < 350;
+let MEASURE = null;
+/** Width of a string in the font of an element, to tell whether a hint fits on one line. */
+function textWidth(text, el) {
+  const cs = getComputedStyle(el);
+  MEASURE = MEASURE || document.createElement('canvas').getContext('2d');
+  MEASURE.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  return MEASURE.measureText(text).width;
+}
 const focusLine = () =>
   setTimeout(() => {
     const i = document.getElementById('v10-line');
@@ -1182,16 +1188,26 @@ function Recording() {
     </p>
   </div>`;
 }
-function Line({ placeholder }) {
+function Line({ flow }) {
   const [t, setT] = useState('');
   const ta = useRef(null);
   const held = useRef(null);
   U.setText = setT;
+  const long = flow
+    ? L('или своими словами', 'or in your own words')
+    : L('скажите или напишите', 'say or type');
+  const short = flow ? L('или словами', 'or in words') : L('что заметили?', 'say or type');
+  const [tight, setTight] = useState(!!ST.bigText);
   useEffect(() => {
     const el = ta.current;
     if (!el) return;
     el.style.height = 'auto';
     if (t) el.style.height = el.scrollHeight + 'px';
+    else {
+      // the hint must stay on one line: when the long one does not fit, show the short one
+      const need = !!ST.bigText || textWidth(long, el) > el.clientWidth - 2;
+      if (need !== tight) setTight(need);
+    }
   });
   const send = e => {
     if (e) e.preventDefault();
@@ -1250,10 +1266,7 @@ function Line({ placeholder }) {
       onKeyDown=${e => {
         if (e.key === 'Enter' && !e.shiftKey) send(e);
       }}
-      placeholder=${
-        placeholder ||
-        (tight() ? L('что заметили?', 'say or type') : L('скажите или напишите', 'say or type'))
-      }
+      placeholder=${tight ? short : long}
       enterkeyhint="send"
       autocomplete="off"
     ></textarea>
@@ -2545,7 +2558,13 @@ export function App10() {
       else if (U.page) back();
     };
     document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
+    // sizes that depend on the font and the width are measured again when either changes
+    window.addEventListener('resize', rr);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rr);
+    return () => {
+      document.removeEventListener('keydown', k);
+      window.removeEventListener('resize', rr);
+    };
   }, []);
   useEffect(() => {
     if (U.focus === 'h1' && root.current) {
@@ -2604,7 +2623,7 @@ export function App10() {
           : 'lilac';
   const morning = askMorning() && onToday && !U.sheet;
   return html`<div
-    class=${'phone v10 glow-' + glow + (simple ? ' v10-sim' : '') + (ST.bigText ? ' v10-bigtext' : '')}
+    class=${'phone v10 glow-' + glow + (simple ? ' v10-sim' : '') + (ST.bigText ? ' v10-bigtext' : '') + (LANG === 'en' ? ' v10-en' : '')}
     ref=${root}
   >
     <div class="v10-glow" aria-hidden="true"></div>
@@ -2625,15 +2644,7 @@ export function App10() {
     ${
       showLine
         ? html`<div class="v10-dock">
-            <${Line}
-              placeholder=${
-                !U.flow
-                  ? null
-                  : tight()
-                    ? L('или словами', 'or in words')
-                    : L('или своими словами', 'or in your own words')
-              }
-            />
+            <${Line} flow=${!!U.flow} />
           </div>`
         : null
     }
