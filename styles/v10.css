@@ -15,6 +15,10 @@
   --x-card-line: transparent;
   --x-sh-card: 0 1px 2px rgba(28, 28, 41, 0.04), 0 8px 24px rgba(28, 28, 41, 0.06);
   --x-sh-float: 0 2px 6px rgba(28, 28, 41, 0.06), 0 16px 40px rgba(28, 28, 41, 0.12);
+  /* a saved note sits on top of cards: a wider, soft shadow all around keeps it apart from them */
+  --x-sh-toast:
+    0 2px 8px rgba(28, 28, 41, 0.08), 0 -8px 28px rgba(28, 28, 41, 0.08),
+    0 20px 48px rgba(28, 28, 41, 0.16);
   --glow: var(--t-state);
   --fd: 34px;
   --ld: 40px;
@@ -51,6 +55,8 @@
     --x-card-line: rgba(255, 255, 255, 0.1);
     --x-sh-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
     --x-sh-float: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.45);
+    --x-sh-toast:
+      0 2px 8px rgba(0, 0, 0, 0.4), 0 -8px 28px rgba(0, 0, 0, 0.32), 0 20px 48px rgba(0, 0, 0, 0.5);
   }
 }
 :root[data-theme='dark'] .v10 {
@@ -65,6 +71,8 @@
   --x-card-line: rgba(255, 255, 255, 0.1);
   --x-sh-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
   --x-sh-float: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --x-sh-toast:
+    0 2px 8px rgba(0, 0, 0, 0.4), 0 -8px 28px rgba(0, 0, 0, 0.32), 0 20px 48px rgba(0, 0, 0, 0.5);
 }
 .v10.v10-bigtext {
   --fd: 38px;
@@ -842,7 +850,7 @@
   border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--x-card-line);
-  box-shadow: var(--x-sh-float);
+  box-shadow: var(--x-sh-toast);
   animation: v10in var(--t-move) var(--ease-out) both;
 }
 .v10-toast.out {
