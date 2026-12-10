@@ -8,6 +8,7 @@ import { App, loadStoredState } from './ui/app.js';
 import { MODE, initResponseState } from './ui/feedback.js';
 import { initHaptics } from './ui/haptics.js';
 import { applyStoredDefaults } from './ui/states.js';
+import { App10, initV10 } from './v10/app.js';
 import { App7, initV7 } from './v7/app.js';
 
 initUiState();
@@ -23,7 +24,10 @@ if (ST && !ST.demo && ST.health) {
   if (ST.cycle === 'health') ST.cycle = 'manual';
   saveS(ST);
 }
-if (MODE === '7') {
+if (MODE === '10') {
+  initV10();
+  render(html`<${App10} />`, document.getElementById('app'));
+} else if (MODE === '7') {
   initV7();
   render(html`<${App7} />`, document.getElementById('app'));
 } else {

@@ -1,6 +1,6 @@
 {
   "name": "tiho",
-  "version": "0.7.0",
+  "version": "0.10.0",
   "private": true,
   "description": "A companion app for people with MS: one input line for symptoms, food and questions for the doctor.",
   "type": "module",

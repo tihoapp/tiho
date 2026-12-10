@@ -14,18 +14,20 @@ not a medical app. it makes no diagnoses, and entries are stored only on the dev
 - **patterns** it shows what tends to happen together (heat, cycle, food, sleep) and never claims a cause.
 - **a summary for the doctor** symptoms in the person's own words, ready to show at an appointment.
 - **built for numb fingers** large touch targets, visual press feedback, a large-text mode and full RU / EN.
+- **a simple screen for hard days** one question and one large voice button. it turns on by itself after the answer "very hard".
 - **no streaks** a bad day is logged like any other day, and the app never punishes it.
 
 ## versions
 
 | url | version |
 |---|---|
+| no parameter, or `?v=10` | current version: one question per screen, a simple screen for hard days, icons instead of text characters, large text |
 | `?v=7` | daily check-in of your own symptoms and medications, three labelled sections |
 | `?v=6` | today's last three entries inside the day card |
 | `?v=5b` | minimum: no context line, zero steps after saving |
 | `?v=5` | weather, steps and cycle above the day card |
 
-add `&lang=en` or `&lang=ru` to set the language. to install, open the link in Safari, tap share, then add to home screen.
+the plain link and the QR code always open the current version. add `&lang=en` or `&lang=ru` to set the language. to install, open the link in Safari, tap share, then add to home screen.
 
 ## project structure
 
@@ -35,6 +37,7 @@ v5.html               same shell, kept so old links and installs keep working
 versions.html         version picker for testers
 styles/app.css        styles for v5, v5b, v6, light and dark themes
 styles/v7.css         v7 styles on the same tokens
+styles/v10.css        v10 styles on the same tokens
 src/
   main.js             entry point: startup order and first render
   state/store.js      shared state (stored data, UI state, language)
@@ -64,6 +67,9 @@ src/
   v7/                 v7: daily check-in
     model.js          my symptoms, check-in, medications, coincidences, doctor summary, sample
     app.js            screens: onboarding, today, coincidences, for the doctor, settings
+  v10/                v10: current version, on the v7 data model
+    app.js            screens: onboarding, check-in, today, simple screen, patterns, for the doctor, settings
+    icons.js          svg icons
   services/weather.js Open-Meteo, temperature only
   lib/preact.js       Preact + htm
 assets/               icons, QR codes, banner

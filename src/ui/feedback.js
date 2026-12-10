@@ -10,19 +10,9 @@ import { haptic } from './haptics.js';
 import { speak } from './states.js';
 
 let TID = 0;
-export const MODE = (() => {
-  const m = (location.search.match(/[?&]v=(5b?|6|7)\b/) || [])[1];
-  if (m) {
-    try {
-      localStorage.setItem('msapp.mode', m);
-    } catch (e) {}
-  }
-  let s = null;
-  try {
-    s = localStorage.getItem('msapp.mode');
-  } catch (e) {}
-  return m || s || '5b';
-})();
+// v10 is the current version: the plain link, the QR code and the Home Screen icon always open it.
+// An earlier version opens only by its own link with ?v= (see versions.html).
+export const MODE = (location.search.match(/[?&]v=(5b?|6|7|10)\b/) || [])[1] || '10';
 export const V6 = MODE === '6';
 export const B = MODE === '5b' || V6;
 // v6 builds on v5b
