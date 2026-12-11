@@ -2785,7 +2785,9 @@ function MedPage() {
         ${EVERY[unit].map(n => html`<${Chip} label=${String(n)} on=${every === n} pick=${() => setEvery(n)} />`)}
       </div>
       <label class="v10-field"
-        ><span class="v10-strong">${L('последний прием, если помните', 'last dose, if you remember')}</span>
+        ><span class="v10-strong"
+          >${L('последний прием, если помните', 'last dose, if you remember')}</span
+        >
         <input
           class="v10-box"
           type="date"
@@ -2818,7 +2820,12 @@ function MedPage() {
       <div class="v10-opts" role="group" aria-labelledby="v10-often">
         ${SCHED10.map(
           ([k, n, sub]) =>
-            html`<${Opt} label=${L(n[0], n[1])} sub=${L(sub[0], sub[1])} on=${sched === k} pick=${() => pick(k)} />`,
+            html`<${Opt}
+              label=${L(n[0], n[1])}
+              sub=${L(sub[0], sub[1])}
+              on=${sched === k}
+              pick=${() => pick(k)}
+            />`,
         )}
       </div>
       <div ref=${more}>${details}</div>
