@@ -1105,3 +1105,7 @@
     transform: scaleY(0.4);
   }
 }
+.v10-label.v10-err {
+  color: var(--x-danger);
+  padding: 0 4px;
+}

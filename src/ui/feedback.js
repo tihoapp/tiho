@@ -10,9 +10,8 @@ import { haptic } from './haptics.js';
 import { speak } from './states.js';
 
 let TID = 0;
-// v10 is the current version: the plain link, the QR code and the Home Screen icon always open it.
-// An earlier version opens only by its own link with ?v= (see versions.html).
-export const MODE = (location.search.match(/[?&]v=(5b?|6|7|10)\b/) || [])[1] || '10';
+// v10 is the only version people can open: any link, old ?v= links and Home Screen icons included.
+export const MODE = '10';
 export const V6 = MODE === '6';
 export const B = MODE === '5b' || V6;
 // v6 builds on v5b

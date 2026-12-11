@@ -4,7 +4,7 @@
 
 a companion for people with multiple sclerosis. one input line: voice, text, a food photo. a summary for the doctor.
 
-**[open the prototype →](https://tihoapp.github.io/tiho/)** · [all versions](https://tihoapp.github.io/tiho/versions.html)
+**[open the prototype →](https://tihoapp.github.io/tiho/)** · [add to home screen](https://tihoapp.github.io/tiho/versions.html)
 
 not a medical app. it makes no diagnoses, and entries are stored only on the device.
 
@@ -14,27 +14,19 @@ not a medical app. it makes no diagnoses, and entries are stored only on the dev
 - **patterns** it shows what tends to happen together (heat, cycle, food, sleep) and never claims a cause.
 - **a summary for the doctor** symptoms in the person's own words, ready to show at an appointment.
 - **built for numb fingers** large touch targets, visual press feedback, a large-text mode and full RU / EN.
-- **a simple screen for hard days** one question and one large voice button. it turns on by itself after the answer "very hard".
+- **a simple screen for hard days** one question, answered by voice or by tap. it turns on by itself after the answer "very hard" and turns off again if that answer changes.
 - **no streaks** a bad day is logged like any other day, and the app never punishes it.
 
 ## versions
 
-| url | version |
-|---|---|
-| no parameter, or `?v=10` | current version: one question per screen, a simple screen for hard days, icons instead of text characters, large text |
-| `?v=7` | daily check-in of your own symptoms and medications, three labelled sections |
-| `?v=6` | today's last three entries inside the day card |
-| `?v=5b` | minimum: no context line, zero steps after saving |
-| `?v=5` | weather, steps and cycle above the day card |
-
-the plain link and the QR code always open the current version. add `&lang=en` or `&lang=ru` to set the language. to install, open the link in Safari, tap share, then add to home screen.
+every link opens v10: one question per screen, a simple screen for hard days, icons instead of text characters, large text. earlier versions (v5–v7) can no longer be opened: old links with `?v=` and old home screen icons open v10 too, with the same entries. add `?lang=en` or `?lang=ru` to set the language. to install, open the link in Safari, tap share, then add to home screen.
 
 ## project structure
 
 ```
 index.html            app shell
-v5.html               same shell, kept so old links and installs keep working
-versions.html         version picker for testers
+v5.html               same shell, kept so old links and installs open v10
+versions.html         how to add the app to the home screen
 styles/app.css        styles for v5, v5b, v6, light and dark themes
 styles/v7.css         v7 styles on the same tokens
 styles/v10.css        v10 styles on the same tokens

@@ -30,7 +30,6 @@ import {
   copyYesterday,
   day,
   dayRec,
-  endWorse,
   enterSample,
   feelName,
   isChecked,
@@ -169,6 +168,9 @@ function setSimple(on) {
   const v = V();
   v.simple = on;
   v.simpleDay = on ? todayK() : null;
+  // switched by hand: the app no longer turns it off by itself, and the tip is not needed
+  v.simpleAuto = null;
+  v.dismiss.coach2 = 1;
   U.simple = { st: 'ready' };
   save();
   announce(
@@ -296,12 +298,16 @@ function Progress({ n, of }) {
   return html`<div class="v10-prog" aria-hidden="true">${segs}</div>`;
 }
 /** Top bar of a step screen: back, segments, "2 of 5", close. */
-function StepBar({ n, of, onBack, onClose }) {
+function StepBar({ n, of, onBack, onClose, closeLabel }) {
   return html`<div class="v10-stepbar">
     ${onBack ? IconBtn('ton', 'back', L('Назад', 'Back'), onBack) : null}
     <${Progress} n=${n} of=${of} />
     <span class="v10-label" aria-live="polite">${L(n + ' из ' + of, n + ' of ' + of)}</span>
-    ${onClose ? IconBtn('ton', 'close', L('Отметить позже', 'Check in later'), onClose) : null}
+    ${
+      onClose
+        ? IconBtn('ton', 'close', closeLabel || L('Отметить позже', 'Check in later'), onClose)
+        : null
+    }
   </div>`;
 }
 
@@ -362,13 +368,22 @@ function setFeel(v) {
   const today = f.k === todayK();
   if (v === 1) {
     if (today) {
+      const s = V();
+      // kept so that "back" on the next screen puts everything as it was
+      f.before = {
+        simple: s.simple,
+        simpleDay: s.simpleDay,
+        simpleAuto: s.simpleAuto,
+        worse: ST.worse,
+      };
       startWorse(f.k);
       // the hardest answer switches the simple screen on by itself; the switch below turns it off
-      V().simple = true;
-      V().simpleDay = todayK();
+      if (!s.simple) s.simpleAuto = todayK();
+      s.simple = true;
+      s.simpleDay = todayK();
     }
     pickThen(() => {
-      U.flow = { k: f.k, i: 0, short: true, hard: true };
+      U.flow = { k: f.k, i: 0, short: true, hard: true, before: f.before };
       U.focus = 'q';
       announce(L('записала: тяжело', 'saved: very hard'));
       rr();
@@ -376,8 +391,38 @@ function setFeel(v) {
     return;
   }
   if (v === 2 && today) startWorse(f.k);
-  if (v >= 3 && today && ST.worse && worseDay() > 1) endWorse();
+  if (v >= 3 && today) calmDay();
   pickThen(advance);
+}
+/** The last hard day before today ends the hard period; days without a check-in don't stretch it. */
+function endWorse10() {
+  const w = ST.worse;
+  let end = w.start;
+  for (let d = addD(fromDk(todayK()), -1); dk(d) > w.start; d = addD(d, -1)) {
+    const r = day(dk(d));
+    if (r && r.feel && r.feel <= 2) {
+      end = dk(d);
+      break;
+    }
+  }
+  ST.worseHist = ST.worseHist || [];
+  ST.worseHist.push({ start: w.start, end });
+  ST.worse = null;
+}
+/** A usual or better day: a hard period that began today is dropped, an older one ends. */
+function calmDay() {
+  const v = V();
+  if (ST.worse) {
+    if (ST.worse.start === todayK()) ST.worse = null;
+    else endWorse10();
+  }
+  // the simple screen goes off only if the app turned it on today
+  if (v.simple && v.simpleAuto === todayK()) {
+    v.simple = false;
+    v.simpleDay = null;
+    v.simpleAuto = null;
+    U.simple = { st: 'ready' };
+  }
 }
 function leaveFlow() {
   const f = U.flow;
@@ -406,11 +451,21 @@ function CheckIn() {
         n=${2}
         of=${2}
         onBack=${() => {
+          const b = f.before;
+          if (b) {
+            const s = V();
+            s.simple = b.simple;
+            s.simpleDay = b.simpleDay;
+            s.simpleAuto = b.simpleAuto;
+            ST.worse = b.worse || null;
+            save();
+          }
           U.flow = { k: f.k, i: 0, short: false };
           U.focus = 'q';
           rr();
         }}
         onClose=${finishFlow}
+        closeLabel=${L('Закончить', 'Finish')}
       />
       <div class="v10-stack">
         <${Banner}
@@ -439,7 +494,7 @@ function CheckIn() {
             ? html`<section class="v10-card tight">
                 <${SwitchRow}
                   label=${L('простой экран', 'simple screen')}
-                  sub=${L('сегодня только голос', 'voice only today')}
+                  sub=${L('сегодня только один вопрос', 'just one question today')}
                   on=${V().simple}
                   set=${setSimple}
                 />
@@ -682,9 +737,13 @@ function sub10(e) {
   const t = entrySubCore(e);
   return e.kind === 'med' ? t : lc(t);
 }
+/** Symptoms use the same short names as the day card. */
+const title10 = e => (e.kind === 'sym' || e.kind === 'gone' ? myName(e.key) : entryTitle(e));
 function entryLine(e) {
+  // the row already shows the words in quotes, so they are not repeated under it
+  const quote = !!e.words && entrySubCore(e) === qt(e.words);
   return (
-    lc([entryTitle(e), sub10(e)].filter(Boolean).map(lc).join(', ')) +
+    lc([title10(e), quote ? '' : sub10(e)].filter(Boolean).map(lc).join(', ')) +
     (e.cause ? L('. причина с ваших слов: ', '. cause in your words: ') + e.cause : '')
   );
 }
@@ -701,7 +760,7 @@ const EntryRow = (x, right) =>
 const rowOf = e => ({
   at: e.at,
   id: e.id,
-  t: e.words ? qt(e.words) : entryTitle(e),
+  t: e.words ? qt(e.words) : title10(e),
   s: e.words ? entryLine(e) : sub10(e),
   photo: e.photo,
 });
@@ -911,7 +970,9 @@ function removeEntries(ids) {
   ST.entries = ST.entries.filter(e => !ids.includes(e.id));
   save();
 }
-function addQuestion(text) {
+function addQuestion(q) {
+  // "about ibuprofen" reads as a fragment in the summary
+  const text = /^(about|про|о|об|насчет)\s/i.test(q) ? L('спросить ', 'ask ') + q : q;
   ST.questions.push({ id: uid(), text, at: Date.now() });
   save();
   say({
@@ -967,31 +1028,24 @@ function handle(text) {
     if (fv) undoFeel = setFeelNow(fv);
   }
   if (!undoFeel && BAD_DAY.test(n)) {
-    const v = V();
-    const wasSimple = v.simple;
     const r = dayRec(todayK());
     const cur = r.feel;
     const un = setFeelNow(!cur || cur > 2 ? 2 : cur);
     const ids = addEntriesLocal([{ kind: 'note', words: t, at: Date.now(), worse: true }]);
-    // these words switch the simple screen on: with no strength left, only voice stays
-    v.simple = true;
-    v.simpleDay = todayK();
-    U.simple = { st: 'ready' };
-    save();
+    // the screen stays as it is: the day screen offers the simple screen on a hard day
     return say({
       title: L('записала', 'saved'),
       words: t,
-      sub: L('хуже обычного, день ', 'worse than usual, day ') + Math.max(1, worseDay()),
+      sub:
+        lc(feelName(r.feel)) +
+        L(', день ', ', day ') +
+        Math.max(1, worseDay()) +
+        (cur && cur > 2 ? L('. было: ', '. it was: ') + lc(feelName(cur)) : ''),
       ai: true,
       undoLabel: L('это не так', 'that’s not right'),
       undo: () => {
         un();
         removeEntries(ids);
-        if (!wasSimple) {
-          v.simple = false;
-          v.simpleDay = null;
-          save();
-        }
       },
     });
   }
@@ -1044,6 +1098,23 @@ function handle(text) {
       })),
     );
     const names = a.items.map(i => myName(i.key) + (i.s ? ', ' + levelName(i.s) : '')).join('; ');
+    // a symptom from the words that the day card has lower: the card goes up to match
+    const rd = day(todayK());
+    const bumped = [];
+    if (rd && rd.done && rd.feel && dk(new Date(at)) === todayK())
+      for (const i of a.items) {
+        if (!myList().includes(i.key)) continue;
+        const lv = i.s || 1;
+        const was = rd.sym[i.key];
+        if (typeof was === 'number' && was >= lv) continue;
+        bumped.push([i.key, was]);
+        rd.sym[i.key] = lv;
+      }
+    if (bumped.length) save();
+    const card = bumped.length
+      ? L('. в карточке дня: ', '. on the day card: ') +
+        bumped.map(([k]) => myName(k) + ', ' + levelName(rd.sym[k])).join('; ')
+      : '';
     return say({
       title: L('записала', 'saved'),
       words: t,
@@ -1051,10 +1122,15 @@ function handle(text) {
         names +
         (cause
           ? L('. причину вы назвали сами: ', '. you named the cause yourself: ') + cause
-          : '. ' + timeSub),
+          : '. ' + timeSub) +
+        card,
       ai: true,
       undo: () => {
         removeEntries(ids);
+        for (const [k, was] of bumped)
+          if (typeof was === 'number') rd.sym[k] = was;
+          else delete rd.sym[k];
+        save();
         if (undoFeel) undoFeel();
       },
     });
@@ -1372,7 +1448,7 @@ function Today() {
           ? html`<section class="v10-card tight">
               <${SwitchRow}
                 label=${L('простой экран', 'simple screen')}
-                sub=${L('для тяжелого дня: только голос', 'for a hard day: voice only')}
+                sub=${L('для тяжелого дня: один вопрос', 'for a hard day: one question')}
                 on=${v.simple}
                 set=${setSimple}
               />
@@ -1382,7 +1458,7 @@ function Today() {
       ${
         showSwitch && checked && !v.dismiss.coach2
           ? html`<${Coach}
-              text=${L('если сил нет, включите простой экран: останется только голос', 'when you have no strength, switch the simple screen on: only voice stays')}
+              text=${L('если сил нет, включите простой экран: там один вопрос', 'when you have no strength, switch the simple screen on: it asks one question')}
               id="coach2"
             />`
           : null
@@ -1444,7 +1520,7 @@ function Simple() {
             ? html`<${Banner}
                 tone="warm"
                 title=${feelName(r.feel) + L(', день ', ', day ') + Math.max(1, worseDay())}
-                sub=${(s.sub && s.sub !== feelName(r.feel) ? s.sub + '. ' : '') + L('попадет в сводку к врачу', 'it goes into the doctor summary')}
+                sub=${(s.sub && !lc(s.sub).startsWith(lc(feelName(r.feel))) ? s.sub + '. ' : '') + L('попадет в сводку к врачу', 'it goes into the doctor summary')}
                 ai=${s.ai}
               />`
             : s.sub
@@ -1477,7 +1553,7 @@ function Simple() {
         }
       </div>
     </div>`;
-  if (s.st === 'tap')
+  if (s.st === 'tap' || (s.st === 'ready' && V().input === 'tap'))
     return html`<div class="v10-simple">
       ${top}
       <div class="v10-stack">
@@ -1786,7 +1862,7 @@ function Coincidences() {
   const c = coincidences7(U.coinN);
   const few = L(
     'дней пока мало, это может быть случайностью',
-    'few days so far, this may be chance',
+    'only a few days so far, so this may be chance',
   );
   let body;
   if (!myList().length)
@@ -1874,6 +1950,7 @@ function Coincidences() {
         }}
         items=${PERIODS.map(p => [p, p === 7 ? L('неделя', 'week') : p === 14 ? L('2 недели', '2 weeks') : L('месяц', 'month')])}
       />
+      ${body}
       ${
         askWx
           ? html`<section class="v10-card" aria-labelledby="v10-wx">
@@ -1905,7 +1982,6 @@ function Coincidences() {
             </section>`
           : null
       }
-      ${body}
       <p class="v10-label foot">
         ${L('пропущенные дни не считаются. не медицинский вывод', 'skipped days don’t count. not a medical conclusion')}
       </p>
@@ -2177,12 +2253,6 @@ function Settings() {
                 }}
               />`
         }
-        <a class="v10b v10-row v10-nav" href="versions.html"
-          ><span class="v10-grow"
-            ><span class="v10-strong">${L('другие версии', 'other versions')}</span
-            ><span class="v10-label">${L('сейчас v10', 'this is v10')}</span></span
-          ><${Icon} name="next"
-        /></a>
       </section>
       ${Btn(
         'ton',
@@ -2265,11 +2335,12 @@ const symSub = () => {
 };
 function OwnSymptom() {
   const [text, setText] = useState('');
+  const [err, setErr] = useState(false);
   const m = text.match(/^(.*?)(?:,?\s*(когда|после|если|when|after|if)\s+(.*))?$/i);
   const name = (m && m[1] ? m[1] : text).trim();
   const ctx = m && m[3] ? m[2] + ' ' + m[3] : null;
   const add = () => {
-    if (!name) return announce(L('введите название', 'enter a name'));
+    if (!name) return setErr(true);
     const v = V();
     const k = addCustom(name);
     if (v.my.length < MAX_MY) v.my.push(k);
@@ -2288,10 +2359,15 @@ function OwnSymptom() {
         <input
           class="v10-box"
           value=${text}
-          onInput=${e => setText(e.target.value)}
+          onInput=${e => {
+            setText(e.target.value);
+            setErr(false);
+          }}
           placeholder=${L('например, нога отнимается', 'for example, my leg gives way')}
           autocomplete="off"
+          aria-invalid=${err ? 'true' : 'false'}
       /></label>
+      ${err ? html`<p class="v10-label v10-err" role="alert">${L('введите название', 'enter a name')}</p>` : null}
       ${
         name
           ? html`<${Banner}
@@ -2318,8 +2394,9 @@ function MedPage() {
   const cur = U.arg && U.arg.id ? medList().find(x => x.id === U.arg.id) : null;
   const [name, setName] = useState(cur ? cur.name : '');
   const [sched, setSched] = useState(cur ? cur.sched : 'daily');
+  const [err, setErr] = useState(false);
   const done = () => {
-    if (!name.trim()) return announce(L('введите название', 'enter a name'));
+    if (!name.trim()) return setErr(true);
     if (cur) {
       cur.name = name.trim();
       cur.sched = sched;
@@ -2338,10 +2415,15 @@ function MedPage() {
         <input
           class="v10-box"
           value=${name}
-          onInput=${e => setName(e.target.value)}
+          onInput=${e => {
+            setName(e.target.value);
+            setErr(false);
+          }}
           placeholder=${L('например, витамин D', 'for example, vitamin D')}
           autocomplete="off"
+          aria-invalid=${err ? 'true' : 'false'}
       /></label>
+      ${err ? html`<p class="v10-label v10-err" role="alert">${L('введите название', 'enter a name')}</p>` : null}
       <div class="v10-opts" role="group" aria-label=${L('Как часто', 'How often')}>
         ${SCHED.map(([k, n]) => html`<${Opt} label=${L(n[0], n[1])} on=${sched === k} pick=${() => setSched(k)} />`)}
       </div>
@@ -2554,7 +2636,8 @@ export function App10() {
       else if (U.card) {
         U.card = null;
         rr();
-      } else if (U.flow) leaveFlow();
+      } else if (U.flow && U.flow.hard) finishFlow();
+      else if (U.flow) leaveFlow();
       else if (U.page) back();
     };
     document.addEventListener('keydown', k);
