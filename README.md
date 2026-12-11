@@ -19,7 +19,7 @@ not a medical app. it makes no diagnoses, and entries are stored only on the dev
 
 ## versions
 
-every link opens v10: one question per screen, a simple screen for hard days, icons instead of text characters, large text. earlier versions (v5–v7) can no longer be opened: old links with `?v=` and old home screen icons open v10 too, with the same entries. add `?lang=en` or `?lang=ru` to set the language. to install, open the link in Safari, tap share, then add to home screen.
+one question per screen, a simple screen for hard days, large text. earlier versions (v5–v7) can no longer be opened. to install, open the link in Safari, tap share, then add to home screen.
 
 ## project structure
 
