@@ -333,13 +333,14 @@ function summarySections7(s) {
   if (f.length) out.push({ h: L('Самочувствие, дней', 'Feeling, days'), items: f });
   if (s.worse.length)
     out.push({ h: L('Периоды хуже обычного', 'Worse-than-usual periods'), items: s.worse });
+  // v10 passes its own line for schedules that are not counted day by day
   const meds = s.meds
-    .filter(m => m.due)
+    .filter(m => m.due || m.text)
     .map(
       m =>
         m.m.name +
         ': ' +
-        L('принято ' + m.took + ' из ' + m.due, 'taken ' + m.took + ' of ' + m.due),
+        (m.text || L('принято ' + m.took + ' из ' + m.due, 'taken ' + m.took + ' of ' + m.due)),
     );
   if (meds.length) out.push({ h: L('Лекарства', 'Medications'), items: meds });
   if (s.sym.length)

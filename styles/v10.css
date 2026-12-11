@@ -1109,3 +1109,47 @@
   color: var(--x-danger);
   padding: 0 4px;
 }
+/* a choice with an explanation under it */
+.v10-opt.two {
+  border-radius: 28px;
+  padding: 12px 20px;
+  text-align: left;
+}
+.v10-opt.two .v10-grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.v10-opt.on .v10-label {
+  color: inherit;
+  opacity: 0.85;
+}
+/* details of the chosen schedule */
+.v10-more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-bottom: 120px;
+}
+.v10-wrap.v10-week {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.v10-wrap.v10-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.v10-week .v10-chip,
+.v10-nums .v10-chip {
+  justify-content: center;
+}
+/* twice a day: the name on its own line, two equal buttons under it */
+.v10-med.two {
+  flex-wrap: wrap;
+}
+.v10-med.two .v10-grow {
+  flex: 1 1 100%;
+}
+.v10-med.two .v10-btn {
+  flex: 1 1 0;
+}

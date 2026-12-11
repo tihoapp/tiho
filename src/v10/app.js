@@ -7,7 +7,7 @@ import { addD, dk, fDM, fHdr, fT, fromDk, now, todayK } from '../core/dates.js';
 import { entrySub as entrySubCore, entryTitle, onDay } from '../core/entries.js';
 import { analyze } from '../core/lexicon.js';
 import { defaults, saveS, uid } from '../core/storage.js';
-import { L as baseL, NBSP, lc, qt } from '../core/text.js';
+import { L as baseL, NBSP, lc, plRu, qt } from '../core/text.js';
 import { html, useEffect, useRef, useState } from '../lib/preact.js';
 import { fetchWx } from '../services/weather.js';
 import { LANG, ST, setLANG, setST } from '../state/store.js';
@@ -21,7 +21,6 @@ import {
   MAX_MY,
   OWN_CAUSE,
   PERIODS,
-  SCHED,
   V,
   addCustom,
   addMed,
@@ -39,7 +38,6 @@ import {
   myList,
   myName,
   nDays,
-  schedName,
   startWorse,
   steps,
   summary7,
@@ -212,14 +210,21 @@ function Head({ title, sub, inner, right }) {
     ${right || null}
   </header>`;
 }
-function Opt({ label, on, pick }) {
+function Opt({ label, sub, on, pick }) {
   return html`<button
     type="button"
-    class=${'v10b v10-opt' + (on ? ' on' : '')}
+    class=${'v10b v10-opt' + (sub ? ' two' : '') + (on ? ' on' : '')}
     aria-pressed=${on ? 'true' : 'false'}
     onClick=${pick}
   >
-    <span class="v10-grow">${nbs(label)}</span>${on ? html`<${Icon} name="check" />` : null}
+    <span class="v10-grow"
+      >${
+        sub
+          ? html`<span class="v10-strong">${nbs(label)}</span
+              ><span class="v10-label">${nbs(sub)}</span>`
+          : nbs(label)
+      }</span
+    >${on ? html`<${Icon} name="check" />` : null}
   </button>`;
 }
 function Chip({ label, on, dim, pick }) {
@@ -345,7 +350,7 @@ function advance() {
   if (!f) return;
   f.busy = false;
   f.i++;
-  if (f.short || f.i >= steps().length) return finishFlow();
+  if (f.short || f.i >= steps10(f.k).length) return finishFlow();
   save();
   U.focus = 'q';
   rr();
@@ -436,7 +441,7 @@ function leaveFlow() {
 function CheckIn() {
   const f = U.flow;
   const r = dayRec(f.k);
-  const st = steps();
+  const st = steps10(f.k);
   const today = f.k === todayK();
   const qRef = useRef(null);
   useEffect(() => {
@@ -564,22 +569,42 @@ function CheckIn() {
     );
   } else {
     const m = s.m;
-    q = lc(
-      today
-        ? L(m.name + ' сегодня?', m.name + ' today?')
-        : L(m.name + ' вчера?', m.name + ' yesterday?'),
-    );
-    const cur = r.med[m.id] && r.med[m.id].st;
-    const set = st2 => {
-      if (f.busy) return;
-      r.med[m.id] = { st: st2, at: Date.now() };
-      pickThen(advance);
-    };
-    body = [
-      ['took', L('принято', 'taken')],
-      ['not', L('еще нет', 'not yet')],
-      ['need', L('не нужно сегодня', 'not needed today')],
-    ].map(([k, n]) => html`<${Opt} label=${n} on=${cur === k} pick=${() => set(k)} />`);
+    // medication names stay as written
+    q = today
+      ? L(m.name + ' сегодня?', m.name + ' today?')
+      : L(m.name + ' вчера?', m.name + ' yesterday?');
+    const x = r.med[m.id];
+    if (m.sched === 'twice')
+      body = [
+        [true, true, L('утром и вечером', 'morning and evening')],
+        [true, false, L('только утром', 'morning only')],
+        [false, true, L('только вечером', 'evening only')],
+        [false, false, L('еще нет', 'not yet')],
+      ].map(
+        ([am, pm, n]) =>
+          html`<${Opt}
+            label=${n}
+            on=${!!x && !!x.am === am && !!x.pm === pm && x.st !== 'need'}
+            pick=${() => {
+              if (f.busy) return;
+              r.med[m.id] = twiceRec(x, am, pm);
+              pickThen(advance);
+            }}
+          />`,
+      );
+    else {
+      const cur = x && x.st;
+      const set = st2 => {
+        if (f.busy) return;
+        r.med[m.id] = { st: st2, at: Date.now() };
+        pickThen(advance);
+      };
+      body = [
+        ['took', L('принято', 'taken')],
+        ['not', L('еще нет', 'not yet')],
+        ['need', L('не нужно сегодня', 'not needed today')],
+      ].map(([k, n]) => html`<${Opt} label=${n} on=${cur === k} pick=${() => set(k)} />`);
+    }
   }
   return html`<${StepBar}
       n=${f.i + 1}
@@ -617,9 +642,167 @@ function Moment() {
 
 // ---- today ----
 const moodOf = r => (!r || !r.feel || r.feel === 3 ? 'calm' : r.feel >= 4 ? 'happy' : 'rest');
+// ---- medication schedules: when the check-in asks, what the card shows ----
+const SCHED10 = [
+  [
+    'daily',
+    ['каждый день', 'every day'],
+    ['спрошу в каждой отметке дня', 'I’ll ask in every check-in'],
+  ],
+  [
+    'twice',
+    ['два раза в день', 'twice a day'],
+    ['утром и вечером, каждый прием отдельно', 'morning and evening, each marked on its own'],
+  ],
+  [
+    'other',
+    ['через день', 'every other day'],
+    ['спрошу только в дни приема', 'I’ll ask only on dose days'],
+  ],
+  [
+    'days',
+    ['по дням недели', 'on certain days'],
+    ['вы выбираете дни', 'you pick the days of the week'],
+  ],
+  [
+    'rare',
+    ['раз в несколько недель или месяцев', 'every few weeks or months'],
+    ['уколы и капельницы, без ежедневного вопроса', 'injections or infusions, no daily question'],
+  ],
+  [
+    'need',
+    ['по необходимости', 'as needed'],
+    ['отмечайте, когда примете', 'mark it whenever you take it'],
+  ],
+];
+/** Monday first; the numbers are Date.getDay(). */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const wdName = d =>
+  L(
+    ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][d],
+    ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d],
+  );
+const EVERY = { w: [1, 2, 3, 4, 6, 8], m: [1, 2, 3, 4, 6, 12] };
+function everyTxt(n, unit) {
+  if (unit === 'm')
+    return n === 1
+      ? L('раз в месяц', 'every month')
+      : L('раз в ' + n + ' ' + plRu(n, 'месяц', 'месяца', 'месяцев'), 'every ' + n + ' months');
+  return n === 1
+    ? L('раз в неделю', 'every week')
+    : L('раз в ' + n + ' ' + plRu(n, 'неделю', 'недели', 'недель'), 'every ' + n + ' weeks');
+}
+const dayGap = (a, b) => Math.round((fromDk(b) - fromDk(a)) / 864e5);
+/** Whether the check-in asks about this medication on day k. */
+function medDue(m, k) {
+  if (m.sched === 'other') return !m.from || Math.abs(dayGap(m.from, k)) % 2 === 0;
+  if (m.sched === 'days') return !!m.days && m.days.includes(fromDk(k).getDay());
+  return m.sched !== 'rare' && m.sched !== 'need';
+}
+function nextDue(m, k) {
+  let d = fromDk(k);
+  for (let i = 0; i < 7; i++) {
+    d = addD(d, 1);
+    if (medDue(m, dk(d))) return d;
+  }
+  return null;
+}
+/** The last day marked as taken, or the date given when the medication was added. */
+function lastDose(m) {
+  const all = V().daily;
+  let last = m.last || null;
+  for (const k of Object.keys(all)) {
+    const x = all[k].med && all[k].med[m.id];
+    if (x && (x.st === 'took' || x.am || x.pm) && (!last || k > last)) last = k;
+  }
+  return last;
+}
+function nextRare(m) {
+  const l = lastDose(m);
+  if (!l || !m.every) return null;
+  const d = fromDk(l);
+  if (m.unit === 'm') {
+    d.setMonth(d.getMonth() + m.every);
+    return d;
+  }
+  return addD(d, 7 * m.every);
+}
+const dateTxt = d => lc(fDM(d));
+const steps10 = k => steps().filter(x => x.type !== 'med' || medDue(x.m, k));
+/** Short schedule line for lists: "mon, wed, fri", "every 4 weeks". */
+function schedLine(m) {
+  if (m.sched === 'days' && m.days && m.days.length)
+    return WEEK.filter(d => m.days.includes(d))
+      .map(wdName)
+      .join(', ');
+  if (m.sched === 'rare' && m.every) return everyTxt(m.every, m.unit);
+  const f = SCHED10.find(x => x[0] === m.sched) || SCHED10[0];
+  return L(f[1][0], f[1][1]);
+}
+function twiceRec(prev, am, pm) {
+  const p = prev || {};
+  const t = Date.now();
+  return {
+    st: am && pm ? 'took' : am || pm ? 'part' : 'not',
+    am,
+    pm,
+    amAt: am ? p.amAt || t : null,
+    pmAt: pm ? p.pmAt || t : null,
+    at: t,
+  };
+}
+/** Twice a day: each tap marks one dose; a marked one asks before it is taken off. */
+function slotTap(m, slot) {
+  const r = dayRec(todayK());
+  const prev = r.med[m.id];
+  const x = prev || {};
+  const name = slot === 'am' ? L('утром', 'morning') : L('вечером', 'evening');
+  if (x[slot]) {
+    U.sheet = {
+      type: 'confirm',
+      title: L(name + ' отмечено в ', name + ' dose marked at ') + fT(new Date(x[slot + 'At'])),
+      a: { label: L('все верно', 'that’s right') },
+      b: {
+        label: L('снять отметку', 'unmark it'),
+        fn: () => {
+          r.med[m.id] = twiceRec(x, slot === 'am' ? false : !!x.am, slot === 'pm' ? false : !!x.pm);
+          save();
+        },
+      },
+    };
+    rr();
+    return;
+  }
+  r.med[m.id] = twiceRec(x, slot === 'am' || !!x.am, slot === 'pm' || !!x.pm);
+  save();
+  toast({
+    title: L('записала', 'saved'),
+    sub: m.name + ', ' + name + L(', в ', ', at ') + fT(new Date()),
+    undo: () => {
+      if (prev) r.med[m.id] = prev;
+      else delete r.med[m.id];
+      save();
+    },
+  });
+}
 function medTap(m) {
+  if (m.sched === 'twice') return slotTap(m, new Date().getHours() < 15 ? 'am' : 'pm');
   const r = dayRec(todayK());
   const cur = r.med[m.id];
+  if (cur && cur.st === 'took' && m.sched === 'need') {
+    // as needed: every tap is one more dose
+    r.med[m.id] = { st: 'took', at: Date.now(), n: (cur.n || 1) + 1 };
+    save();
+    toast({
+      title: L('записала', 'saved'),
+      sub: m.name + L(', еще прием в ', ', another dose at ') + fT(new Date()),
+      undo: () => {
+        r.med[m.id] = cur;
+        save();
+      },
+    });
+    return;
+  }
   if (cur && cur.st === 'took') {
     U.sheet = {
       type: 'confirm',
@@ -700,35 +883,100 @@ function DayCard() {
     }
   </section>`;
 }
+/** A rare medication shows only around its date, or when its date is unknown. */
+function medShown(m, k, r) {
+  if (m.sched !== 'rare' || (r && r.med[m.id])) return true;
+  const n = nextRare(m);
+  return !n || dk(n) <= dk(addD(fromDk(k), 3));
+}
+function MedRow(m, k, r) {
+  const st = r && r.med[m.id];
+  const took = !!st && st.st === 'took';
+  const name = html`<span class="v10-strong">${m.name}</span>`;
+  if (m.sched === 'twice') {
+    const x = st || {};
+    const slot = (key, label) =>
+      x[key]
+        ? Btn('done sm', () => slotTap(m, key), label, { icon: 'check' })
+        : Btn('ton sm', () => slotTap(m, key), label);
+    const when = [
+      x.am ? L('утром в ', 'morning at ') + fT(new Date(x.amAt || x.at)) : '',
+      x.pm ? L('вечером в ', 'evening at ') + fT(new Date(x.pmAt || x.at)) : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return html`<li class="v10-med two">
+      <span class="v10-grow"
+        >${name}<span class="v10-label">${nbs(when || schedLine(m))}</span></span
+      >
+      ${slot('am', L('утро', 'morning'))}${slot('pm', L('вечер', 'evening'))}
+    </li>`;
+  }
+  let note;
+  if (took)
+    note =
+      m.sched === 'need' && st.n > 1
+        ? L(
+            'сегодня ' + st.n + ' ' + plRu(st.n, 'раз', 'раза', 'раз'),
+            'today: ' + st.n + ' doses',
+          ) +
+          L(', последний в ', ', last at ') +
+          fT(new Date(st.at))
+        : L('в ', 'at ') + fT(new Date(st.at));
+  else if (st && st.st === 'need') note = L('не нужно сегодня', 'not needed today');
+  else if ((m.sched === 'other' || m.sched === 'days') && !medDue(m, k)) {
+    const nx = nextDue(m, k);
+    // not a dose day: no button, only when the next one is
+    return html`<li class="v10-med">
+      <span class="v10-grow"
+        >${name}<span class="v10-label"
+          >${nbs(
+            L('сегодня не нужно', 'not today') +
+              (nx
+                ? L('. следующий прием: ', '. next dose: ') +
+                  wdName(nx.getDay()) +
+                  ', ' +
+                  dateTxt(nx)
+                : ''),
+          )}</span
+        ></span
+      >
+    </li>`;
+  } else if (m.sched === 'rare') {
+    const l = lastDose(m);
+    const nx = nextRare(m);
+    note = l
+      ? L('последний прием ', 'last dose ') +
+        dateTxt(fromDk(l)) +
+        (nx
+          ? dk(nx) > k
+            ? L('. следующий около ', '. next around ') + dateTxt(nx)
+            : L('. пора, срок был около ', '. due around ') + dateTxt(nx)
+          : '')
+      : schedLine(m);
+  } else note = schedLine(m);
+  return html`<li class="v10-med">
+    <span class="v10-grow">${name}<span class="v10-label">${nbs(note)}</span></span>
+    ${
+      took && m.sched === 'need'
+        ? Btn('ton sm', () => medTap(m), L('еще прием', 'another dose'), { icon: 'plus' })
+        : took
+          ? Btn('done sm', () => medTap(m), L('принято', 'taken'), { icon: 'check' })
+          : Btn('ton sm', () => medTap(m), L('отметить', 'mark taken'))
+    }
+  </li>`;
+}
 function MedsCard() {
-  const meds = medList();
-  const r = day(todayK());
+  const k = todayK();
+  const r = day(k);
+  const meds = medList().filter(m => medShown(m, k, r));
   if (!meds.length) return null;
   return html`<section
     class="v10-card tight"
     aria-label=${L('Лекарства сегодня', 'Medications today')}
   >
     <ul class="v10-list">
-      ${meds.map(m => {
-        const st = r && r.med[m.id];
-        const took = st && st.st === 'took';
-        const note = took
-          ? L('в ', 'at ') + fT(new Date(st.at))
-          : st && st.st === 'need'
-            ? L('не нужно сегодня', 'not needed today')
-            : schedName(m.sched);
-        return html`<li class="v10-med">
-          <span class="v10-grow"
-            ><span class="v10-strong">${m.name}</span
-            ><span class="v10-label">${nbs(note)}</span></span
-          >
-          ${
-            took
-              ? Btn('done sm', () => medTap(m), L('принято', 'taken'), { icon: 'check' })
-              : Btn('ton sm', () => medTap(m), L('принять', 'take'))
-          }
-        </li>`;
-      })}
+      ${meds.map(m => MedRow(m, k, r))}
     </ul>
   </section>`;
 }
@@ -1988,8 +2236,62 @@ function Coincidences() {
     </div>`;
 }
 
+/** The doctor summary with medications counted by their own schedule. */
+function sum10(n) {
+  const s = summary7(n);
+  const keys = [];
+  for (let d = new Date(s.from); dk(d) <= dk(s.to); d = addD(d, 1)) keys.push(dk(d));
+  const checked = keys.filter(isChecked);
+  s.meds = medList().map(m => {
+    if (m.sched === 'rare') {
+      const l = lastDose(m);
+      return {
+        m,
+        took: 0,
+        due: 0,
+        text: l ? L('последний прием ', 'last dose ') + dateTxt(fromDk(l)) : '',
+      };
+    }
+    if (m.sched === 'need') {
+      let c = 0;
+      for (const k of keys) {
+        const x = day(k) && day(k).med[m.id];
+        if (x && x.st === 'took') c += x.n || 1;
+      }
+      const text = c
+        ? L(
+            'принято ' + c + ' ' + plRu(c, 'раз', 'раза', 'раз'),
+            'taken ' + c + (c === 1 ? ' time' : ' times'),
+          )
+        : '';
+      return { m, took: 0, due: 0, text };
+    }
+    // only days with an answer count, as before
+    const two = m.sched === 'twice';
+    let took = 0,
+      due = 0;
+    for (const k of checked) {
+      const x = day(k).med[m.id];
+      if (!x || x.st === 'need') continue;
+      due += two ? 2 : 1;
+      if (two)
+        took += x.am === undefined ? (x.st === 'took' ? 2 : 0) : (x.am ? 1 : 0) + (x.pm ? 1 : 0);
+      else if (x.st === 'took') took++;
+    }
+    const text =
+      two && due
+        ? L(
+            'принято ' + took + ' из ' + due + ' приемов',
+            'taken ' + took + ' of ' + due + ' doses',
+          )
+        : '';
+    return { m, took, due, text };
+  });
+  return s;
+}
+const medValue = m => m.text || L('принято ', 'taken ') + ofTxt(m.took, m.due);
 function copySummary() {
-  const s = summary7(U.docN);
+  const s = sum10(U.docN);
   const txt = summaryText7(s);
   const ok = () =>
     toast({
@@ -2023,8 +2325,8 @@ const feelRowsOf = s =>
     .reverse()
     .filter(x => s.feel[x[0]]);
 function Doctor() {
-  const s = summary7(U.docN);
-  const meds = s.meds.filter(m => m.due);
+  const s = sum10(U.docN);
+  const meds = s.meds.filter(m => m.due || m.text);
   return html`<${Head}
       title=${L('к врачу', 'for the doctor')}
       sub=${fDM(s.from) + ' – ' + fDM(s.to) + ', ' + nDays(s.n)}
@@ -2061,7 +2363,7 @@ function Doctor() {
               >
                 <div class="v10-facts">
                   ${feelRowsOf(s).map(x => html`<${Fact} label=${L(x[1][0], x[1][1])} value=${nDays(s.feel[x[0]])} />`)}
-                  ${meds.map(m => html`<${Fact} label=${m.m.name} value=${L('принято ', 'taken ') + ofTxt(m.took, m.due)} />`)}
+                  ${meds.map(m => html`<${Fact} label=${m.m.name} value=${medValue(m)} />`)}
                   <${Fact}
                     label=${L('дней с отметкой', 'days with a check-in')}
                     value=${ofTxt(s.checked, s.n)}
@@ -2110,8 +2412,8 @@ function Doctor() {
     </div>`;
 }
 function BigSummary() {
-  const s = summary7(U.docN);
-  const meds = s.meds.filter(m => m.due);
+  const s = sum10(U.docN);
+  const meds = s.meds.filter(m => m.due || m.text);
   return html`<${Head}
       title=${L('сводка', 'summary')}
       sub=${fDM(s.from) + ' – ' + fDM(s.to)}
@@ -2120,7 +2422,7 @@ function BigSummary() {
     <div class="v10-stack v10-huge" tabindex="0">
       ${feelRowsOf(s).map(x => html`<p>${nbs(L(x[1][0], x[1][1]) + ' ' + nDays(s.feel[x[0]]))}</p>`)}
       ${s.worse.length ? html`<p>${nbs(L('хуже всего: ', 'worst: ') + s.worse.join(', '))}</p>` : null}
-      ${meds.map(m => html`<p>${nbs(m.m.name + ': ' + ofTxt(m.took, m.due))}</p>`)}
+      ${meds.map(m => html`<p>${nbs(m.m.name + ': ' + (m.text || ofTxt(m.took, m.due)))}</p>`)}
       ${s.sym.map(x => html`<p>${nbs(myName(x.s) + ': ' + ofTxt(x.days, s.checked))}</p>`)}
       ${s.questions.map(q => html`<p>${nbs(q)}</p>`)}
     </div>`;
@@ -2392,23 +2694,111 @@ function OwnSymptom() {
 }
 function MedPage() {
   const cur = U.arg && U.arg.id ? medList().find(x => x.id === U.arg.id) : null;
+  const known = cur && SCHED10.some(x => x[0] === cur.sched);
   const [name, setName] = useState(cur ? cur.name : '');
-  const [sched, setSched] = useState(cur ? cur.sched : 'daily');
-  const [err, setErr] = useState(false);
+  const [sched, setSched] = useState(known ? cur.sched : 'daily');
+  const [days, setDays] = useState(cur && cur.days ? cur.days.slice() : []);
+  const [first, setFirst] = useState(
+    cur && cur.sched === 'other' && cur.from && !medDue(cur, todayK()) ? 'tomorrow' : 'today',
+  );
+  const [every, setEvery] = useState(cur && cur.every ? cur.every : 4);
+  const [unit, setUnit] = useState(cur && cur.unit ? cur.unit : 'w');
+  const [last, setLast] = useState(cur && cur.last ? cur.last : '');
+  const [err, setErr] = useState(null);
+  const more = useRef(null);
+  const pick = k => {
+    setSched(k);
+    if (err === 'days') setErr(null);
+    // the details open under the list: bring them into view
+    if (k === 'other' || k === 'days' || k === 'rare')
+      setTimeout(() => {
+        if (more.current)
+          more.current.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'nearest' });
+      }, 60);
+  };
   const done = () => {
-    if (!name.trim()) return setErr(true);
-    if (cur) {
-      cur.name = name.trim();
-      cur.sched = sched;
-    } else addMed(name, sched);
+    if (!name.trim()) return setErr('name');
+    if (sched === 'days' && !days.length) return setErr('days');
+    const m = cur || addMed(name, sched);
+    m.name = name.trim();
+    m.sched = sched;
+    for (const f of ['days', 'from', 'every', 'unit', 'last']) delete m[f];
+    if (sched === 'days') m.days = WEEK.filter(d => days.includes(d));
+    if (sched === 'other') m.from = first === 'today' ? todayK() : dk(addD(fromDk(todayK()), 1));
+    if (sched === 'rare') {
+      m.every = every;
+      m.unit = unit;
+      if (last) m.last = last;
+    }
     save();
     back();
   };
+  const ErrLine = t => html`<p class="v10-label v10-err" role="alert">${t}</p>`;
+  let details = null;
+  if (sched === 'other')
+    details = html`<section class="v10-card tight v10-more">
+      <p class="v10-strong" id="v10-first">${L('следующий прием', 'next dose')}</p>
+      <${Seg}
+        label=${L('Следующий прием', 'Next dose')}
+        val=${first}
+        set=${setFirst}
+        items=${[
+          ['today', L('сегодня', 'today')],
+          ['tomorrow', L('завтра', 'tomorrow')],
+        ]}
+      />
+    </section>`;
+  else if (sched === 'days')
+    details = html`<section class="v10-card tight v10-more">
+      <p class="v10-strong" id="v10-days">${L('в какие дни?', 'which days?')}</p>
+      <div class="v10-wrap v10-week" role="group" aria-labelledby="v10-days">
+        ${WEEK.map(
+          d =>
+            html`<${Chip}
+              label=${wdName(d)}
+              on=${days.includes(d)}
+              pick=${() => {
+                setDays(days.includes(d) ? days.filter(x => x !== d) : days.concat(d));
+                setErr(null);
+              }}
+            />`,
+        )}
+      </div>
+      ${err === 'days' ? ErrLine(L('выберите хотя бы один день', 'pick at least one day')) : null}
+    </section>`;
+  else if (sched === 'rare')
+    details = html`<section class="v10-card tight v10-more">
+      <p class="v10-strong" id="v10-every" aria-live="polite">${everyTxt(every, unit)}</p>
+      <${Seg}
+        label=${L('Недели или месяцы', 'Weeks or months')}
+        val=${unit}
+        set=${u => {
+          setUnit(u);
+          if (!EVERY[u].includes(every)) setEvery(u === 'm' ? 6 : 4);
+        }}
+        items=${[
+          ['w', L('недели', 'weeks')],
+          ['m', L('месяцы', 'months')],
+        ]}
+      />
+      <div class="v10-wrap v10-nums" role="group" aria-labelledby="v10-every">
+        ${EVERY[unit].map(n => html`<${Chip} label=${String(n)} on=${every === n} pick=${() => setEvery(n)} />`)}
+      </div>
+      <label class="v10-field"
+        ><span class="v10-strong">${L('последний прием, если помните', 'last dose, if you remember')}</span>
+        <input
+          class="v10-box"
+          type="date"
+          value=${last}
+          max=${todayK()}
+          onInput=${e => setLast(e.target.value)}
+      /></label>
+    </section>`;
   return html`<div class="v10-fill">
     <${Head} title=${L('лекарство', 'medication')} inner />
     <div class="v10-stack">
       <h2 class="v10-display">
-        ${cur ? L('что изменить?', 'what to change?') : L('что добавить?', 'what to add?')}
+        ${cur ? L('что изменить?', 'what needs changing?') : L('как называется?', 'what is it called?')}
       </h2>
       <label class="v10-field"
         ><span class="v10-sr">${L('Название', 'Name')}</span>
@@ -2417,18 +2807,23 @@ function MedPage() {
           value=${name}
           onInput=${e => {
             setName(e.target.value);
-            setErr(false);
+            if (err === 'name') setErr(null);
           }}
           placeholder=${L('например, витамин D', 'for example, vitamin D')}
           autocomplete="off"
-          aria-invalid=${err ? 'true' : 'false'}
+          aria-invalid=${err === 'name' ? 'true' : 'false'}
       /></label>
-      ${err ? html`<p class="v10-label v10-err" role="alert">${L('введите название', 'enter a name')}</p>` : null}
-      <div class="v10-opts" role="group" aria-label=${L('Как часто', 'How often')}>
-        ${SCHED.map(([k, n]) => html`<${Opt} label=${L(n[0], n[1])} on=${sched === k} pick=${() => setSched(k)} />`)}
+      ${err === 'name' ? ErrLine(L('введите название', 'enter a name')) : null}
+      <h2 class="v10-title" id="v10-often">${L('как часто?', 'how often?')}</h2>
+      <div class="v10-opts" role="group" aria-labelledby="v10-often">
+        ${SCHED10.map(
+          ([k, n, sub]) =>
+            html`<${Opt} label=${L(n[0], n[1])} sub=${L(sub[0], sub[1])} on=${sched === k} pick=${() => pick(k)} />`,
+        )}
       </div>
+      <div ref=${more}>${details}</div>
       <p class="v10-label foot">
-        ${L('только отметка приема: без доз и советов', 'only a taken mark: no doses and no advice')}
+        ${L('только отметка приема: без доз и советов', 'only whether you took it, no doses or advice')}
       </p>
     </div>
     <div class="v10-actions">
@@ -2455,7 +2850,7 @@ function MedList({ from }) {
   return html`${
     meds.length
       ? html`<section class="v10-card tight">
-          ${meds.map(m => html`<${NavRow} label=${m.name} sub=${schedName(m.sched)} go=${() => open('med', { from, id: m.id })} />`)}
+          ${meds.map(m => html`<${NavRow} label=${m.name} sub=${schedLine(m)} go=${() => open('med', { from, id: m.id })} />`)}
         </section>`
       : null
   }
@@ -2690,7 +3085,7 @@ export function App10() {
     v.input !== 'tap' &&
     (onToday || !!U.flow || listening) &&
     !(U.flow && U.flow.hard);
-  const docActions = plain && U.tab === 'doc' && !U.page && summary7(U.docN).checked;
+  const docActions = plain && U.tab === 'doc' && !U.page && sum10(U.docN).checked;
   const hardDay = !!ST.worse || !!(r && r.feel && r.feel <= 2);
   const glow = U.moment
     ? 'green'
