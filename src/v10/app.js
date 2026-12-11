@@ -2736,7 +2736,7 @@ function MedPage() {
   const ErrLine = t => html`<p class="v10-label v10-err" role="alert">${t}</p>`;
   let details = null;
   if (sched === 'other')
-    details = html`<section class="v10-card tight v10-more">
+    details = html`<section class="v10-card v10-more">
       <p class="v10-strong" id="v10-first">${L('следующий прием', 'next dose')}</p>
       <${Seg}
         label=${L('Следующий прием', 'Next dose')}
@@ -2749,7 +2749,7 @@ function MedPage() {
       />
     </section>`;
   else if (sched === 'days')
-    details = html`<section class="v10-card tight v10-more">
+    details = html`<section class="v10-card v10-more">
       <p class="v10-strong" id="v10-days">${L('в какие дни?', 'which days?')}</p>
       <div class="v10-wrap v10-week" role="group" aria-labelledby="v10-days">
         ${WEEK.map(
@@ -2767,7 +2767,7 @@ function MedPage() {
       ${err === 'days' ? ErrLine(L('выберите хотя бы один день', 'pick at least one day')) : null}
     </section>`;
   else if (sched === 'rare')
-    details = html`<section class="v10-card tight v10-more">
+    details = html`<section class="v10-card v10-more">
       <p class="v10-strong" id="v10-every" aria-live="polite">${everyTxt(every, unit)}</p>
       <${Seg}
         label=${L('Недели или месяцы', 'Weeks or months')}
@@ -2829,9 +2829,7 @@ function MedPage() {
         )}
       </div>
       <div ref=${more}>${details}</div>
-      <p class="v10-label foot">
-        ${L('только отметка приема: без доз и советов', 'only whether you took it, no doses or advice')}
-      </p>
+      <p class="v10-label foot">${L('без медицинских советов', 'no medical advice')}</p>
     </div>
     <div class="v10-actions">
       ${Btn('pri', done, cur ? L('сохранить', 'save') : L('добавить', 'add'))}

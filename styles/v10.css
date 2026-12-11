@@ -1126,10 +1126,19 @@
 }
 /* details of the chosen schedule */
 .v10-more {
+  gap: 16px;
+  padding: 24px 20px;
+  scroll-margin-bottom: 120px;
+}
+.v10-more .v10-wrap {
+  gap: 10px;
+}
+/* the date field sits a bit apart from the number chips */
+.v10-more .v10-field {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  scroll-margin-bottom: 120px;
+  gap: 8px;
+  margin-top: 4px;
 }
 .v10-wrap.v10-week {
   display: grid;
