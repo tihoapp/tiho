@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Tiho has moved</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 system-ui, sans-serif; background: #f6f6f4; color: #1a1a1c; }
+  main { max-width: 320px; padding: 24px; text-align: center; }
+  a { color: inherit; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { body { background: #121214; color: #f2f2f0; } }
+</style>
+</head>
+<body>
+<main>
+  <p>Tiho has moved to a new address. Your entries move with you.</p>
+  <p><a id="go" href="https://tiho.julieworks.com/">open Tiho</a></p>
+</main>
+<script>
+// Entries are kept only in this browser, under this address. They are sent to the new address in the link,
+// and the new address takes them once, only if it has no entries of its own.
+(function () {
+  var NEW = 'https://tiho.julieworks.com/';
+  var KEYS = ['msapp.v5', 'msapp.v7.backup'];
+  var PHOTOS = 150000;
+  var LIMIT = 1500000;
+  function b64(s) {
+    var bytes = new TextEncoder().encode(s), bin = '';
+    for (var i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function noPhotos(raw) {
+    try {
+      var s = JSON.parse(raw);
+      (s.entries || []).forEach(function (e) { delete e.photo; });
+      return JSON.stringify(s);
+    } catch (e) { return raw; }
+  }
+  var url = NEW + location.search;
+  try {
+    var items = {};
+    KEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v) items[k] = v; });
+    if (items[KEYS[0]]) {
+      var json = JSON.stringify({ v: 1, items: items });
+      // a link has a size limit: food photos are left behind first, the entries themselves stay
+      if (json.length > PHOTOS) {
+        KEYS.forEach(function (k) { if (items[k]) items[k] = noPhotos(items[k]); });
+        json = JSON.stringify({ v: 1, items: items });
+      }
+      if (json.length <= LIMIT) url += '#move=' + b64(json);
+    }
+  } catch (e) {}
+  document.getElementById('go').href = url;
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
